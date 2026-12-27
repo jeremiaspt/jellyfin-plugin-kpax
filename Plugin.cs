@@ -47,6 +47,7 @@ public sealed class Register : IPluginServiceRegistrator
     {
         services.AddSingleton(new ServerIdentity(host.SystemId));
         services.AddSingleton<Gateway>();
+        services.AddSingleton<Artwork>();
         services.AddSingleton<Visibility>();
         services.AddSingleton<PlaybackNotices>();
         services.AddHostedService<ChannelPosters>();
@@ -373,7 +374,7 @@ public sealed class AccountController(Gateway gateway, Visibility visibility) : 
     public IActionResult Menu() => File(typeof(Plugin).Assembly.GetManifestResourceStream("KPAX.menu.js")!, "application/javascript");
 }
 
-public sealed class Channels(Visibility visibility) : IChannel, IHasCacheKey
+public sealed class Channels(Visibility visibility, Artwork art) : IChannel, IHasCacheKey
 {
     public string Name => "KPAX.TV";
     public string Description => "Canais em direto com associação ao Discord.";
@@ -389,9 +390,13 @@ public sealed class Channels(Visibility visibility) : IChannel, IHasCacheKey
     {
         MediaTypes = [ChannelMediaType.Video], ContentTypes = [ChannelMediaContentType.Clip]
     };
-    public IEnumerable<ImageType> GetSupportedChannelImages() => [];
+    public IEnumerable<ImageType> GetSupportedChannelImages() => [ImageType.Primary];
     public Task<DynamicImageResponse> GetChannelImage(ImageType type, CancellationToken ct)
-        => Task.FromResult(new DynamicImageResponse());
+        => Task.FromResult(type != ImageType.Primary ? new DynamicImageResponse() : new DynamicImageResponse {
+            HasImage=true, Format=MediaBrowser.Model.Drawing.ImageFormat.Jpg,
+            Stream=art.Read() is byte[] data ? new MemoryStream(data) :
+                typeof(Plugin).Assembly.GetManifestResourceStream("KPAX.logo.jpg")
+        });
     public Task<ChannelItemResult> GetChannelItems(InternalChannelItemQuery query, CancellationToken ct)
     {
         var items = new List<ChannelItemInfo>();

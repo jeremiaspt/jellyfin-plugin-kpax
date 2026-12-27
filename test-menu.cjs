@@ -7,8 +7,9 @@ const assert=require('node:assert/strict');
  const errors=[];p.on('pageerror',e=>errors.push(e.message));
  const card=(id,title,type)=>'<div class="card" data-id="'+id+'" data-type="'+type+'"><div class="cardPadder"><div class="cardImageContainer"></div></div><div class="cardText">'+title+'</div></div>';
  const html='<title>Netflin</title><style>body{background:#111;color:white;font:16px sans-serif}.row{display:flex;gap:12px;margin:12px}.card{width:320px}.cardPadder{position:relative;padding-bottom:56.25%}.cardImageContainer{position:absolute;inset:0;background:#333}</style><div class="row">'+card('a','Filmes','CollectionFolder')+card('b','KPAX.TV','Channel')+card('c','Séries','CollectionFolder')+'</div><div class="row">'+card('d','KPAX.TV FREE','Video')+card('e','KPAX.TV PRO','Video')+'</div>';
- let state='live';
+ let state='live',custom=false;
  await p.route('http://test.local/**',route=>{
+  if(route.request().url().endsWith('/library-art'))return custom?route.fulfill({path:'logo.jpg',contentType:'image/jpeg'}):route.fulfill({status:204});
   if(!route.request().url().includes('preview/'))return route.fulfill({contentType:'text/html',body:html});
   assert.equal(route.request().headers().authorization,'MediaBrowser Token="fixture"');
   if(state==='error')return route.fulfill({status:503});
@@ -32,6 +33,22 @@ const assert=require('node:assert/strict');
   assert.equal(await p.locator('.kpaxArt img').count(),state==='error'?0:2);
  }
  assert.equal(await p.locator('.kpaxArt').count(),3);
+ await p.evaluate(()=>{
+  document.body.insertAdjacentHTML('beforeend','<section id="myPreferencesMenuPage"><a class="emby-button lnkUserProfile listItem-border" href="#/profile">Perfil</a></section>');
+ });
+ await p.waitForSelector('a.emby-button.kpaxAccount.listItem-border');
+ assert.equal(await p.locator('.lnkUserProfile').count(),1);
+ assert.equal(await p.locator('.kpaxAccount').count(),1);
+ custom=true;
+ await p.evaluate(()=>window.dispatchEvent(new Event('kpax-art-changed')));
+ await p.waitForSelector('.kpaxLibrary [data-custom]');
+ assert.equal(await p.locator('[data-custom]').evaluate(el=>getComputedStyle(el).fontSize),'0px');
+ custom=false;
+ await p.evaluate(()=>window.dispatchEvent(new Event('kpax-art-changed')));
+ await p.waitForSelector('[data-custom]',{state:'detached'});
+ await p.evaluate(()=>{document.title='Jellyfin';document.body.append(document.createElement('div'))});
+ await p.waitForSelector('.kpaxCinema',{state:'detached'});
+ assert.match(await p.locator('.kpaxLibrary .kpaxArt').evaluate(el=>getComputedStyle(el).backgroundImage),/logo.jpg/);
  assert.deepEqual(errors,[]);
  console.log('web ok');
  }finally{await b.close()}

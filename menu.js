@@ -60,11 +60,15 @@ setInterval(()=>{
 function mount(){
  const profile=document.querySelector('#myPreferencesMenuPage .lnkUserProfile');const section=profile?.parentElement;
  if(!section||section.querySelector('.kpaxAccount'))return;
- const b=document.createElement('button');
- b.type='button'; b.className='kpaxAccount listItem-border';
- b.style.cssText='display:block;width:100%;margin:0;padding:0;border:0;border-bottom:1px solid #8884;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer';
+ const b=document.createElement('a');
+ b.className=profile.className;
+ b.classList.remove('lnkUserProfile');
+ b.classList.add('kpaxAccount','listItem-border');
+ b.href='#';b.setAttribute('role','button');
+ Object.assign(b.style,{display:'block',margin:'0',padding:'0'});
  b.innerHTML='<div class="listItem"><span class="material-icons listItemIcon listItemIcon-transparent link" aria-hidden="true"></span><div class="listItemBody"><div class="listItemBodyText">KPAX.TV — Discord</div></div></div>';
- b.onclick=openAccount;
+ b.onclick=e=>{e.preventDefault();e.stopPropagation();openAccount()};
+ b.onkeydown=e=>{if(e.key===' '){e.preventDefault();b.click()}};
  profile.after(b);
 }
 function openAccount(){
@@ -168,7 +172,11 @@ new MutationObserver(mount).observe(document.documentElement,{childList:true,sub
  .kpaxWide:not(.kpaxLibrary) :is(.playedIndicator,.playedIndicatorContainer,.playstatebutton,.playstateButton,.itemProgressBar,.cardProgressBar,[data-action="markplayed"],[data-action="markunplayed"]){display:none!important}
  .kpaxArt[data-live]::after{content:'EM DIRETO';position:absolute;left:5%;top:9%;font:700 11px system-ui;background:#c71524;color:white;padding:4px 7px;border-radius:3px}
  @font-face{font-family:KpaxBebas;src:url("${assetBase}BebasNeue.ttf") format("truetype");font-style:normal;font-weight:400;font-display:swap}
- .kpaxCinema .kpaxLibrary .cardImageContainer{container-type:inline-size}
+ .kpaxLibrary .cardImageContainer{container-type:inline-size}
+ .kpaxArt[data-key=library]{background:#090a0d url("${assetBase}logo.jpg") center/cover no-repeat;font-size:0}
+ .kpaxArt[data-key=library] small{display:none}
+ .kpaxLibrary .kpaxArt[data-custom]{background:var(--kpax-image) center/cover no-repeat!important;font-size:0!important}
+ .kpaxLibrary .kpaxArt[data-custom]::after{display:none!important}
  .kpaxCinema .kpaxArt[data-key=library]{
   background:linear-gradient(90deg,#101010 0%,#101010 19%,rgba(16,16,16,.91) 26%,rgba(16,16,16,.36) 42%,transparent 65%),linear-gradient(0deg,#0007,transparent 46%),#101010 url("${assetBase}sports.jpg") center/cover no-repeat;
   color:#fff;box-sizing:border-box;align-items:flex-start;justify-content:flex-end;
@@ -201,6 +209,25 @@ new MutationObserver(mount).observe(document.documentElement,{childList:true,sub
   document.head.append(link);
   setTimeout(()=>link.remove(),30000);
  }
+ async function artwork(t,s){
+  if(!window.ApiClient?.accessToken?.())return;
+  const url=new URL(ApiClient.getUrl('Kpax/library-art'),location.href);
+  if(url.origin!==location.origin)return;
+  s.ctrl?.abort();
+  const ctrl=s.ctrl=new AbortController(),timeout=setTimeout(()=>ctrl.abort(),8000);
+  try{
+   const r=await fetch(url,{headers:{Authorization:'MediaBrowser Token="'+ApiClient.accessToken()+'"'},signal:ctrl.signal,redirect:'error',cache:'no-store'});
+   if(r.status!==204&&(!r.ok||r.headers.get('Content-Type')!=='image/jpeg'))return;
+   const data=r.status===204?null:await r.blob();
+   if(states.get(t)!==s||ctrl.signal.aborted)return;
+   if(s.blob)URL.revokeObjectURL(s.blob);
+   s.blob=data?URL.createObjectURL(data):null;
+   s.art.toggleAttribute('data-custom',!!data);
+   if(data)s.art.style.setProperty('--kpax-image','url("'+s.blob+'")');
+   else s.art.style.removeProperty('--kpax-image');
+  }catch{}finally{clearTimeout(timeout)}
+ }
+ window.addEventListener('kpax-art-changed',()=>{for(const [t,s] of states)if(s.key==='library')artwork(t,s)});
  async function refresh(t,s){
   if(s.key==='library'||s.busy||document.hidden)return;
   const api=window.ApiClient;
@@ -251,7 +278,7 @@ new MutationObserver(mount).observe(document.documentElement,{childList:true,sub
    const art=document.createElement('span');art.className='kpaxArt';art.dataset.key=key;
    art.append('KPAX.TV');const sub=document.createElement('small');sub.textContent=key==='library'?'EMISSÕES':key.toUpperCase();art.append(sub);
    box.append(art);
-   const state={art,key,identity};states.set(t,state);refresh(t,state);
+   const state={art,key,identity};states.set(t,state);if(key==='library')artwork(t,state);else refresh(t,state);
   }
   for(const a of document.querySelectorAll('.headerTabs a,.headerTabs button,.tabsContainer .emby-tab-button')){
    if(a.textContent.trim()==='KPAX.TV')a.style.order='-1';

@@ -62,6 +62,7 @@ base = "https://raw.githubusercontent.com/jeremiaspt/jellyfin-plugin-kpax/"
 entries.insert(0, dict(version=version, changelog=notes, targetAbi="12.4.0.0",
     sourceUrl=f"{base}{ref}/packages/{name}", checksum=hashlib.md5(data, usedforsecurity=False).hexdigest(),
     timestamp=datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")))
+catalog[0]["imageUrl"] = f"{base}{ref}/logo.jpg"
 save(target, catalog)
 index = Path("packages/README.md")
 with index.open("a", encoding="utf-8") as out:

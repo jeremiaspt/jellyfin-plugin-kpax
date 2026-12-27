@@ -70,6 +70,12 @@ Entra com uma conta associada, atualiza a página e abre **KPAX.TV**. Escolhe um
 | A opção de associação não aparece na TV | Faz a associação no Jellyfin Web com a mesma conta. |
 | A atualização pede um reinício | Reinicia o Jellyfin quando não houver reproduções ativas. |
 
+### Imagem da biblioteca a partir da versão 1.1
+
+Em **Plugins → KPAX.TV → Definições → Imagem da biblioteca**, escolhe uma imagem JPEG, PNG ou WebP até 4 MB, com um máximo de 4096 píxeis por lado e 12 megapíxeis. Confirma o recorte central em 16:9 e seleciona **Guardar imagem**. Recomendamos 1280 × 720 com o título já incluído. A imagem fica guardada neste servidor e é visível pelos utilizadores. Evita dados pessoais.
+
+Com **Repor modo automático**, o Jellyfin Web volta a escolher o cartão conforme o tema, incluindo Jellyflix e Netflin. Atualiza as páginas já abertas noutros dispositivos. Aplicações nativas podem manter uma imagem em cache até à atualização dos metadados. Os posters de FREE e PRO ficam inalterados.
+
 ### Tracearr opcional
 
 Ativa **Compatibilidade com Tracearr** apenas no servidor que pretendes monitorizar. A opção apresenta as sessões desse servidor como TV em direto. Não importa sessões antigas nem reproduções de outros servidores ou do site.

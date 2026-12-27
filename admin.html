@@ -18,7 +18,7 @@
  #kpaxSettings #kpaxTime{font-variant-numeric:tabular-nums}
  </style>
  <div data-role="content"><div class="content-primary kpaxPanel">
- <div class="kpaxHead"><h1>KPAX.TV</h1><span id="kpaxBadge" class="kpaxBadge">A verificar…</span></div>
+ <div class="kpaxHead"><h1 style="display:flex;align-items:center"><img id="kpaxBrand" alt="" width="50" height="50">KPAX.TV</h1><span id="kpaxBadge" class="kpaxBadge">A verificar…</span></div>
  <section class="kpaxBlock" aria-labelledby="kpaxServerTitle">
  <h2 id="kpaxServerTitle">1 · Autorizar o servidor</h2>
  <p id="kpaxStatus" role="status" aria-live="polite">A consultar a autorização…</p>
@@ -71,6 +71,17 @@
  <button type="button" class="raised button-submit" is="emby-button" id="kpaxInstall" hidden>Instalar atualização</button>
  <details style="margin:1em 0"><summary style="cursor:pointer">Histórico de alterações</summary><div id="kpaxHistory"></div></details>
  </section>
+ <section class="kpaxBlock" aria-labelledby="kpaxArtTitle">
+ <h2 id="kpaxArtTitle">Imagem da biblioteca</h2>
+ <p>No modo automático, o Jellyfin Web adapta o cartão ao Jellyflix e ao Netflin. Uma imagem personalizada substitui ambos os estilos para todos os utilizadores deste servidor.</p>
+ <img id="kpaxPreview" alt="Pré-visualização do cartão" style="display:block;width:min(100%,24rem);aspect-ratio:16/9;object-fit:cover;background:#090a0d;border-radius:.5rem">
+ <p id="kpaxArtStatus" role="status"></p>
+ <label for="kpaxFile">Escolher imagem · JPEG, PNG ou WebP até 4 MB</label>
+ <input id="kpaxFile" type="file" accept="image/jpeg,image/png,image/webp">
+ <p>Recomendado 1280 × 720. A imagem é recortada ao centro em 16:9. Inclui o título na própria imagem.</p>
+ <button type="button" class="raised button-submit" is="emby-button" id="kpaxSaveArt" disabled>Guardar imagem</button>
+ <button type="button" class="raised" is="emby-button" id="kpaxResetArt" disabled>Repor modo automático</button>
+ </section>
  <section class="kpaxBlock" aria-labelledby="kpaxIntegrationTitle">
  <h2 id="kpaxIntegrationTitle">Integrações</h2>
  <label><input id="kpaxTrace" type="checkbox" disabled> Ativar compatibilidade com Tracearr</label>
@@ -122,6 +133,55 @@
  }
  el('Trace').onchange=()=>tracearr(true);
  tracearr(false);
+ el('Brand').src=ApiClient.getUrl('Kpax/brand.png');
+ const file=el('File'),preview=el('Preview'),save=el('SaveArt'),reset=el('ResetArt'),msg=el('ArtStatus');
+ let selected=null;
+ const automatic=()=>{preview.src=ApiClient.getUrl('Kpax/logo.jpg');msg.textContent='Automático · imagem base';reset.disabled=true};
+ function readImage(blob){
+  return new Promise((ok,fail)=>{const reader=new FileReader();reader.onerror=fail;reader.onload=()=>ok(reader.result);reader.readAsDataURL(blob)});
+ }
+ async function loadArt(){
+  file.disabled=true;
+  try{
+   const url=new URL(ApiClient.getUrl('Kpax/library-art'),location.href);
+   if(url.origin!==location.origin)throw Error();
+   const r=await fetch(url,{headers:{Authorization:'MediaBrowser Token="'+ApiClient.accessToken()+'"'},redirect:'error',cache:'no-store',signal:AbortSignal.timeout(10000)});
+   if(r.status===204)return automatic();
+   if(!r.ok||r.headers.get('Content-Type')!=='image/jpeg')throw Error();
+   preview.src=await readImage(await r.blob());reset.disabled=false;msg.textContent='Personalizada';
+  }catch{msg.textContent='Não foi possível consultar a imagem.'}
+  finally{file.disabled=false}
+ }
+ file.onchange=async()=>{
+  selected=null;save.disabled=true;
+  const f=file.files[0];if(!f)return loadArt();
+  file.disabled=true;
+  try{
+   if(!['image/jpeg','image/webp','image/png'].includes(f.type)||f.size>4194304)throw Error();
+   const bitmap=await createImageBitmap(f);
+   try{
+    if(bitmap.width>4096||bitmap.height>4096||bitmap.width*bitmap.height>12000000)throw Error();
+    const c=document.createElement('canvas');c.width=1280;c.height=720;
+    const ctx=c.getContext('2d'),scale=Math.max(1280/bitmap.width,720/bitmap.height);
+    const w=bitmap.width*scale,h=bitmap.height*scale;
+    ctx.fillRect(0,0,1280,720);ctx.drawImage(bitmap,(1280-w)/2,(720-h)/2,w,h);
+    preview.src=c.toDataURL('image/jpeg',.95);selected=preview.src.split(',')[1];
+    msg.textContent='Pré-visualização · por guardar';save.disabled=false;
+   }finally{bitmap.close()}
+  }catch{file.value='';msg.textContent='Escolhe uma imagem válida até 4 MB, 4096 px por lado e 12 megapíxeis.'}
+  finally{file.disabled=false}
+ };
+ async function changeArt(remove){
+  if(remove?!confirm('Repor a imagem automática neste servidor?'):!selected)return;
+  save.disabled=reset.disabled=file.disabled=true;
+  try{
+   await request('library-art',remove?{reset:true}:{image:selected});
+   file.value='';selected=null;
+   window.dispatchEvent(new Event('kpax-art-changed'));
+   await loadArt();
+  }catch{msg.textContent='Não foi possível guardar a alteração.';reset.disabled=false;save.disabled=!selected;file.disabled=false}
+ }
+ save.onclick=()=>changeArt(false);reset.onclick=()=>changeArt(true);loadArt();
  let visible=true;
  function badge(text,ok=false){
   el('Badge').textContent=text;el('Badge').toggleAttribute('data-ready',ok);

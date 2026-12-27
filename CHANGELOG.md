@@ -2,6 +2,10 @@
 
 As versões disponíveis para instalação constam dos catálogos [estável](manifest.json) e [beta](manifest-beta.json). Uma entrada aqui pode corresponder a uma versão em preparação.
 
+## 1.1.0.0
+
+O atalho KPAX.TV — Discord acompanha o tema do perfil. A biblioteca tem uma nova imagem e permite escolher um cartão personalizado nas definições. O catálogo e as definições passam a apresentar a identidade visual KPAX.TV.
+
 ## 1.0.0.0
 
 O atualizador interno apresenta o canal da instalação e consulta o catálogo estável nesta edição. Para migrar da beta, usa o catálogo do Jellyfin. Mantém a configuração e confirma a autorização após reiniciar.

@@ -15,9 +15,19 @@ with sync_playwright() as pw:
             req=route.request
             if req.url=='https://lab.invalid/':
                 return route.fulfill(content_type='text/html; charset=utf-8',body='<script>window.ApiClient={getUrl:x=>"/"+x,accessToken:()=>"test"}</script>'+html)
+            if req.url.endswith('/Kpax/library-art'):
+                if state.get('art'):
+                    import base64
+                    return route.fulfill(content_type='image/jpeg',body=base64.b64decode(state['art']))
+                return route.fulfill(status=204)
+            if req.url.endswith('/logo.jpg') or req.url.endswith('/brand.png'):
+                return route.fulfill(path=Path(__file__).with_name(req.url.split('/')[-1]))
             action=req.url.split('/admin/')[-1]
             if action=='complete':
                 data=dict(serverId='demo',active=True,configured=True)
+            elif action=='library-art':
+                state['art']=req.post_data_json.get('image')
+                data=dict(custom=bool(state['art']))
             elif action=='tracearr':
                 if req.method=='POST':
                     state['trace']=req.post_data_json['enabled']
@@ -63,6 +73,13 @@ with sync_playwright() as pw:
         state.update(active=False, pending=False,down=False)
         def enroll(route):
             req=route.request
+            if req.url.endswith('/Kpax/library-art'):
+                if state.get('art'):
+                    import base64
+                    return route.fulfill(content_type='image/jpeg',body=base64.b64decode(state['art']))
+                return route.fulfill(status=204)
+            if req.url.endswith('/logo.jpg') or req.url.endswith('/brand.png'):
+                return route.fulfill(path=Path(__file__).with_name(req.url.split('/')[-1]))
             action=req.url.split('/admin/')[-1]
             if action=='complete':
                 if not state['active']:
@@ -105,5 +122,12 @@ with sync_playwright() as pw:
         assert not page.text_content('#kpaxCommand') and not page.is_visible('#kpaxActivate')
         assert not errors
         print('activation, privacy, resume and approval ok',width)
+        page.set_input_files('#kpaxFile',Path(__file__).with_name('brand.png'))
+        page.click('#kpaxSaveArt',timeout=4000)
+        page.wait_for_function("document.querySelector('#kpaxArtStatus').textContent==='Personalizada'",timeout=4000)
+        assert page.eval_on_selector('#kpaxPreview','im=>im.naturalWidth')==1280
+        page.click('#kpaxResetArt')
+        page.wait_for_function("document.querySelector('#kpaxArtStatus').textContent.startsWith('Automático')",timeout=4000)
+        assert not state['art'] and not errors
         page.close()
     browser.close()
