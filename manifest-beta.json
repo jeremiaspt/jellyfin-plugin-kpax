@@ -1,0 +1,20 @@
+[
+  {
+    "guid": "aa270bb1-207a-402b-8340-b93738d72d69",
+    "name": "KPAX.TV",
+    "description": "Canais FREE e PRO para servidores autorizados. Versão de testes com associação ao Discord.",
+    "overview": "KPAX.TV · Catálogo de testes",
+    "owner": "jeremiaspt",
+    "category": "Channels",
+    "versions": [
+      {
+        "version": "0.16.0.0",
+        "changelog": "Beta • Ativação guiada, retoma de pedidos e gestão de contas no painel. Código-fonte e licença GPLv3 incluídos no repositório desta versão.",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/jeremiaspt/jellyfin-plugin-kpax/791a438060550f26877f6acea6b7776f7f075a58/packages/KPAX_0.16.0.0.zip",
+        "checksum": "9ef6adb25910fbdc6361d2d1debaa461",
+        "timestamp": "2026-12-27T22:36:49Z"
+      }
+    ]
+  }
+]
