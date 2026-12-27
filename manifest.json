@@ -8,6 +8,14 @@
     "category": "Channels",
     "versions": [
       {
+        "version": "1.1.0.0",
+        "changelog": "O atalho KPAX.TV — Discord acompanha o tema do perfil. A biblioteca tem uma nova imagem e permite escolher um cartão personalizado nas definições. O catálogo e as definições passam a apresentar a identidade visual KPAX.TV.",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/jeremiaspt/jellyfin-plugin-kpax/85945d20edd4ae30fa8239b0966fa0a68c13c158/packages/KPAX_1.1.0.0.zip",
+        "checksum": "f54f59546fc2b1064e2f4592900f032c",
+        "timestamp": "2026-12-27T23:42:24Z"
+      },
+      {
         "version": "1.0.0.0",
         "changelog": "O atualizador interno apresenta o canal da instalação e consulta o catálogo estável nesta edição. Para migrar da beta, usa o catálogo do Jellyfin. Mantém a configuração e confirma a autorização após reiniciar.",
         "targetAbi": "12.4.0.0",
@@ -15,6 +23,7 @@
         "checksum": "b1306d0f25d83443105a428519df7749",
         "timestamp": "2026-12-27T23:02:36Z"
       }
-    ]
+    ],
+    "imageUrl": "https://raw.githubusercontent.com/jeremiaspt/jellyfin-plugin-kpax/85945d20edd4ae30fa8239b0966fa0a68c13c158/logo.jpg"
   }
 ]
