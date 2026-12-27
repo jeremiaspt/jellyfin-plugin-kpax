@@ -1,21 +1,42 @@
 # KPAX.TV para Jellyfin
 
-**0.16.0.0 beta** · [Pacote e código correspondente](packages/README.md) · [GPLv3](LICENSE)
+**[Versões e alterações](CHANGELOG.md)** · [Pacote e código correspondente](packages/README.md) · [GPLv3](LICENSE)
 
 O plugin acrescenta os canais FREE e PRO ao Jellyfin. Cada servidor precisa de autorização e cada utilizador associa a sua própria conta Discord. Os canais disponíveis dependem dos cargos dessa conta.
 
-**Catálogo beta** · Testado com Jellyfin Server 12.4.0 e Jellyfin Web. A configuração requer uma conta de administração. Faz uma cópia da configuração antes de atualizar. As opções e os nomes dos botões podem variar com a versão instalada.
+Testado com Jellyfin Server 12.4.0 e Jellyfin Web. A configuração requer uma conta de administração. Faz uma cópia da configuração antes de atualizar. As opções e os nomes dos botões podem variar com a versão instalada.
 
-## Instalar
+## Escolher o catálogo
 
-1. No painel de administração do Jellyfin, abre **Plugins → Repositórios** e adiciona o repositório **KPAX.TV Beta**.
-2. Cola o endereço do catálogo abaixo e guarda.
-3. Abre **Plugins → Catálogo**, procura **KPAX.TV**, instala a versão compatível e reinicia o Jellyfin.
-4. Abre **Plugins → KPAX.TV → Definições**. Se já aparece **Servidor autorizado**, passa diretamente às contas.
+Adiciona **apenas um** dos dois repositórios. Ambos identificam o mesmo plugin.
+
+**KPAX.TV** · [Catálogo estável](manifest.json) para utilização regular. Se o catálogo estiver vazio, ainda não há uma versão estável disponível.
+
+```text
+https://raw.githubusercontent.com/jeremiaspt/jellyfin-plugin-kpax/main/manifest.json
+```
+
+**KPAX.TV Beta** · [Catálogo de testes](manifest-beta.json) para experimentar alterações antes do lançamento.
 
 ```text
 https://raw.githubusercontent.com/jeremiaspt/jellyfin-plugin-kpax/main/manifest-beta.json
 ```
+
+## Instalar
+
+1. No painel de administração do Jellyfin, abre **Plugins → Repositórios** e adiciona o repositório escolhido.
+2. Cola o endereço do catálogo acima e guarda.
+3. Abre **Plugins → Catálogo**, procura **KPAX.TV**, instala a versão compatível e reinicia o Jellyfin.
+4. Abre **Plugins → KPAX.TV → Definições**. Se já aparece **Servidor autorizado**, passa diretamente às contas.
+
+## Passar da beta para a versão estável
+
+1. Confirma que o catálogo estável contém uma versão compatível e mais recente do que a instalada. Enquanto estiver vazio, mantém a beta.
+2. Guarda uma cópia da configuração. Em **Plugins → Repositórios**, substitui o endereço beta pelo estável. Mantém o plugin instalado.
+3. Usa **Plugins → Catálogo** do Jellyfin para instalar a atualização. O atualizador interno da 0.16 consulta apenas a beta.
+4. Reinicia o Jellyfin sem reproduções ativas. Confirma a versão, o estado **Servidor autorizado** e a reprodução com uma conta associada. Se usas Tracearr, verifica também essa opção.
+
+Se precisares de voltar atrás, usa a cópia da configuração e o pacote da versão anterior. Mudar apenas o endereço do catálogo não reverte a instalação.
 
 O catálogo é público. Os dados de ativação são enviados em privado pelo responsável da KPAX.TV. São duas coisas diferentes. A instalação num servidor doméstico não exige expor o Jellyfin à Internet.
 
@@ -69,7 +90,9 @@ Usa o SDK .NET 10 e as bibliotecas do Jellyfin Server 12.4.0.
 dotnet build KPAX.csproj -c Release -p:JellyfinDir=/usr/lib/jellyfin/bin -p:DebugType=None -p:DebugSymbols=false
 ```
 
-O pacote de instalação contém apenas `KPAX.dll`. Para verificar o catálogo beta e os pacotes locais, executa `python3 test-catalog.py`.
+O pacote de instalação contém apenas `KPAX.dll`. Para verificar os dois catálogos e os pacotes locais, executa `python3 test-catalog.py`.
+
+[Preparar e publicar uma versão](RELEASING.md) · [Comunicar um problema de segurança](SECURITY.md)
 
 ## Licenciamento
 

@@ -13,6 +13,7 @@ namespace KPAX;
 public sealed class ManagementController(IInstallationManager installer, IPluginManager plugins,
     IUserManager users, Gateway gateway, Visibility visibility) : ControllerBase
 {
+    private const bool Stable = true;
     private const string Root = "https://raw.githubusercontent.com/jeremiaspt/jellyfin-plugin-kpax/";
     private static readonly Guid PluginId = new("aa270bb1-207a-402b-8340-b93738d72d69");
     private static readonly Version Running = typeof(Plugin).Assembly.GetName().Version!;
@@ -26,7 +27,8 @@ public sealed class ManagementController(IInstallationManager installer, IPlugin
     {
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(HttpContext.RequestAborted);
         limit.CancelAfter(TimeSpan.FromSeconds(20));
-        var packages = await installer.GetPackages("KPAX.TV Beta", Root+"main/manifest-beta.json", true, limit.Token);
+        var packages = await installer.GetPackages(Stable ? "KPAX.TV" : "KPAX.TV Beta",
+            Root + (Stable ? "main/manifest.json" : "main/manifest-beta.json"), true, limit.Token);
         return installer.GetCompatibleVersions(packages, "KPAX.TV", PluginId)
             .Where(x => x.PackageInfo.Id == PluginId && x.SourceUrl.StartsWith(Root,StringComparison.Ordinal)
                 && System.Text.RegularExpressions.Regex.IsMatch(x.SourceUrl[Root.Length..],
@@ -43,7 +45,7 @@ public sealed class ManagementController(IInstallationManager installer, IPlugin
         InstallationInfo[] entries;
         try { entries = await Catalog(); }
         catch (Exception) { entries = []; }
-        return Ok(new { running=Running.ToString(), installed=installed.ToString(), restart=installed>Running,
+        return Ok(new { channel=Stable ? "Estável" : "Beta", running=Running.ToString(), installed=installed.ToString(), restart=installed>Running,
             available=entries.FirstOrDefault()?.Version.ToString(),
             history=entries.Select(x => new { version=x.Version.ToString(), notes=x.Changelog }),
             canInstall=installed==Running && entries.Length>0 && entries[0].Version>Running });

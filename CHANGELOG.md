@@ -1,0 +1,11 @@
+# Alterações
+
+As versões disponíveis para instalação constam dos catálogos [estável](manifest.json) e [beta](manifest-beta.json). Uma entrada aqui pode corresponder a uma versão em preparação.
+
+## 1.0.0.0
+
+O atualizador interno apresenta o canal da instalação e consulta o catálogo estável nesta edição. Para migrar da beta, usa o catálogo do Jellyfin. Mantém a configuração e confirma a autorização após reiniciar.
+
+## 0.16.0.0
+
+Ativação guiada, retoma de pedidos e gestão de contas no painel de administração.

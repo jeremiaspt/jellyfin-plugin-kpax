@@ -1,4 +1,4 @@
-"""Validate the beta catalog against source-controlled release archives."""
+"""Validate both catalogs against source-controlled release archives."""
 import hashlib
 import json
 import re
@@ -13,8 +13,13 @@ def require(ok, message):
     if not ok:
         raise ValueError(message)
 
-def validate():
-    plugin, = json.loads((root / "manifest-beta.json").read_text(encoding="utf-8"))
+def validate(channel, seen):
+    filename = "manifest.json" if channel == "stable" else "manifest-beta.json"
+    catalog = json.loads((root / filename).read_text(encoding="utf-8"))
+    if channel == "stable" and catalog == []:
+        print("Stable catalog ready, no releases yet")
+        return
+    plugin, = catalog
     require(plugin["guid"] == "aa270bb1-207a-402b-8340-b93738d72d69", "Unexpected plugin ID")
     versions = plugin["versions"]
     require(versions, "Empty catalog")
@@ -23,6 +28,10 @@ def validate():
         version = release["version"]
         require(re.fullmatch(r"[0-9]+(?:[.][0-9]+){3}", version), "Invalid version")
         number = tuple(map(int, version.split(".")))
+        require(version not in seen, "Version shared across channels")
+        seen.add(version)
+        require(channel != "stable" or number[0] >= 1, "Pre-1.0 stable package")
+        require(release["targetAbi"] == "12.4.0.0", "Unexpected ABI")
         require(previous is None or previous > number, "Duplicate or unordered version " + version)
         previous = number
         name = "KPAX_" + version + ".zip"
@@ -44,7 +53,11 @@ def validate():
                 require(response.geturl() == url and response.read(len(data)+1) == data, "Remote mismatch " + name)
     current = ElementTree.parse(root / "KPAX.csproj").findtext("./PropertyGroup/Version")
     require(re.fullmatch(r"[0-9]+(?:[.][0-9]+){3}", current), "Invalid project version")
-    print(f"Checked {len(versions)} beta packages. Project {current}")
+    print(f"Checked {len(versions)} {channel} packages. Project {current}")
 
 if __name__ == "__main__":
-    validate()
+    seen = set()
+    for channel in ("stable", "beta"):
+        validate(channel, seen)
+    require({p.name for p in (root / "packages").glob("*.zip")} ==
+            {"KPAX_" + v + ".zip" for v in seen}, "Unlisted package")

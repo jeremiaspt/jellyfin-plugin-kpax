@@ -64,7 +64,7 @@
  <button type="button" class="raised" is="emby-button" id="kpaxNext" hidden>Seguinte</button>
  </section>
  <section class="kpaxBlock" aria-labelledby="kpaxUpdateTitle">
- <h2 id="kpaxUpdateTitle">Atualizações · Beta</h2>
+ <h2 id="kpaxUpdateTitle">Atualizações</h2>
  <p id="kpaxVersions"></p>
  <p id="kpaxUpdateStatus" role="status"></p>
  <button type="button" class="raised" is="emby-button" id="kpaxRefresh">Verificar atualizações</button>
@@ -191,17 +191,18 @@
  }
  async function updates(install=false){
   if(updateBusy)return;
-  if(install&&(!version||!confirm('Instalar KPAX.TV '+version+' do catálogo beta? Será necessário reiniciar o Jellyfin.')))return;
+  if(install&&(!version||!confirm('Instalar KPAX.TV '+version+' do catálogo? Será necessário reiniciar o Jellyfin.')))return;
   updateBusy=true;el('Refresh').disabled=true;el('Install').hidden=true;
   const status=el('UpdateStatus');
-  status.textContent=install?'A instalar…':'A verificar o catálogo beta…';
+  status.textContent=install?'A instalar…':'A verificar o catálogo…';
   try{
    if(install)await request('install/'+version,{confirm:true});
    const a=await request('updates');
    version=a.available||'';
    el('Versions').textContent='Instalada · '+a.installed+'   |   Disponível · '+(version||'indisponível');
+   el('UpdateTitle').textContent='Atualizações'+(a.channel?' · '+a.channel:'');
    status.textContent=a.restart?'Reinicia o Jellyfin para ativar a atualização. Versão em execução · '+a.running:
-    !version?'Não foi possível consultar o catálogo beta.':a.canInstall?'Nova versão disponível.':'Não há uma versão mais recente no catálogo beta.';
+    !version?'Não foi possível consultar o catálogo.':a.canInstall?'Nova versão disponível.':'Não há uma versão mais recente no catálogo.';
    el('Install').hidden=!a.canInstall;
    el('Install').textContent='Instalar '+version;
    el('History').replaceChildren();
