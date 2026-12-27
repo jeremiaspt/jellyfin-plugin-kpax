@@ -1,0 +1,61 @@
+name: Check KPAX
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - run: python3 test-catalog.py
+      - name: Check published archives
+        if: github.event_name == 'workflow_dispatch'
+        run: python3 test-catalog.py --remote
+      - name: Test Jellyfin Web cards, settings and playback notices
+        run: |
+          python3 -m venv "$RUNNER_TEMP/qa"
+          source "$RUNNER_TEMP/qa/bin/activate"
+          pip install playwright==1.56.0
+          python -m playwright install --with-deps chromium
+          python test-admin.py
+          python test-playback.py
+          export KPAX_PLAYWRIGHT="$(python -c 'from pathlib import Path; import playwright; print(Path(playwright.__file__).parent/"driver"/"package")')"
+          export CHROMIUM="$(node -p "require(process.env.KPAX_PLAYWRIGHT).chromium.executablePath()")"
+          node test-menu.cjs
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Build against verified Jellyfin 12.4 reference files
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/jellyfin"
+          curl --proto '=https' --proto-redir '=https' -fLsS --retry 2 -o "$RUNNER_TEMP/server.tar.xz" https://repo.jellyfin.org/files/server/linux/latest-stable/amd64/jellyfin_12.4-amd64.tar.xz
+          echo "29831bfda5699018d1d3058085c6b837fb31da34b5eab3c98259aa12da80375f  $RUNNER_TEMP/server.tar.xz" | sha256sum -c -
+          tar -xJf "$RUNNER_TEMP/server.tar.xz" -C "$RUNNER_TEMP/jellyfin"
+          libs=$(find "$RUNNER_TEMP/jellyfin" -name Jellyfin.Api.dll -printf '%h' -quit)
+          test -n "$libs"
+          dotnet build KPAX.csproj -c Release -p:JellyfinDir="$libs" -p:DebugType=None -p:DebugSymbols=false
+          version=$(python3 -c 'import xml.etree.ElementTree as ET; print(ET.parse("KPAX.csproj").findtext("./PropertyGroup/Version"))')
+          [[ "$version" =~ ^[0-9]+([.][0-9]+){3}$ ]]
+          python3 -m zipfile -c "KPAX_$version.zip" bin/Release/net10.0/KPAX.dll
+          echo "package=KPAX_$version.zip" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: kpax-test-package
+          path: ${{ env.package }}
+          if-no-files-found: error
