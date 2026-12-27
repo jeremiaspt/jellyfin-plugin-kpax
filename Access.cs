@@ -1,0 +1,125 @@
+using System.Text.Json;
+using Jellyfin.Api.Extensions;
+using MediaBrowser.Controller.Library;
+using MediaBrowser.Model.Dto;
+using MediaBrowser.Model.Querying;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Filters;
+using Microsoft.Extensions.Caching.Memory;
+
+namespace KPAX;
+
+public readonly record struct Access(bool Free, bool Pro)
+{
+    public bool Any => Free || Pro;
+    public bool Allows(string ch) => ch == "free" ? Free : ch == "pro" && Pro;
+    public static Access Parse(JsonElement data)
+    {
+        bool Flag(string key) => data.ValueKind == JsonValueKind.Object &&
+            data.TryGetProperty(key, out var value) && value.ValueKind == JsonValueKind.True;
+        return Flag("linked") && Flag("fresh") ? new(Flag("free"), Flag("pro")) : default;
+    }
+}
+
+public sealed class Visibility(Gateway gateway)
+{
+    private readonly MemoryCache cache = new(new MemoryCacheOptions { SizeLimit = 1024 });
+    private readonly Dictionary<Guid, Task<Access>> pending = new();
+    public void Forget(Guid uid)
+    {
+        lock (pending) { pending.Remove(uid); cache.Remove(uid); }
+    }
+
+    public Task<Access> Get(Guid uid, CancellationToken ct)
+    {
+        if(uid == Guid.Empty) return Task.FromResult(default(Access));
+        Task<Access> task;
+        lock (pending)
+        {
+            if(cache.TryGetValue(uid, out Access value)) return Task.FromResult(value);
+            if(!pending.TryGetValue(uid, out task))
+            {
+                var source = new TaskCompletionSource<Access>(TaskCreationOptions.RunContinuationsAsynchronously);
+                pending[uid] = task = source.Task;
+                _ = Load(uid, source);
+            }
+        }
+        return task.WaitAsync(ct);
+    }
+
+    private async Task Load(Guid uid, TaskCompletionSource<Access> source)
+    {
+        // Only visibility is shared. Each playback still requires its own gateway grant.
+        try
+        {
+            using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(3));
+            var result = await gateway.Send(uid, "account", limit.Token).ConfigureAwait(false);
+            var value = result.Status == 200 ? Access.Parse(result.Data) : default;
+            lock (pending)
+            {
+                if(pending.GetValueOrDefault(uid) != source.Task) value = default;
+                else cache.Set(uid, value, new MemoryCacheEntryOptions().SetSize(1)
+                    .SetAbsoluteExpiration(TimeSpan.FromSeconds(result.Status == 200 ? 10 : 2)));
+            }
+            source.TrySetResult(value);
+        }
+        catch (Exception ex) { source.TrySetException(ex); }
+        finally
+        {
+            lock (pending)
+                if(pending.GetValueOrDefault(uid) == source.Task) pending.Remove(uid);
+        }
+    }
+}
+
+// Permissions are applied before sending a list to the client, even on a channel cache hit.
+public sealed class VisibleItems(Visibility visibility, ILibraryManager library) : IAsyncResultFilter
+{
+    public async Task OnResultExecutionAsync(ResultExecutingContext c, ResultExecutionDelegate next)
+    {
+        if(c.Result is not ObjectResult result || c.HttpContext.User.Identity?.IsAuthenticated != true)
+        { await next(); return; }
+        var query = result.Value as QueryResult<BaseItemDto>;
+        var single = result.Value as BaseItemDto;
+        var items = single != null ? new[] { single } : query?.Items ?? (result.Value as IReadOnlyList<BaseItemDto>)?.ToArray();
+        if(items == null) { await next(); return; }
+        string Identify(BaseItemDto dto)
+        {
+            if(dto == null || dto.Id == Guid.Empty) return "";
+            if(dto.Type.ToString() == "Channel" && dto.Name == "KPAX.TV") return "library";
+            if(dto.Name is not ("KPAX.TV FREE" or "KPAX.TV PRO")) return "";
+            var item = library.GetItemById(dto.Id);
+            if(item == null || item.ChannelId == Guid.Empty ||
+                library.GetItemById(item.ChannelId)?.Name != "KPAX.TV") return "";
+            return item.ExternalId switch { "kpax-tv-free" => "free", "kpax-tv-pro" => "pro", _ => "" };
+        }
+        var rows = items.Select(i => (item:i, key:Identify(i))).ToArray();
+        if(!rows.Any(r => r.key.Length > 0)) { await next(); return; }
+        var access = await visibility.Get(c.HttpContext.User.GetUserId(), c.HttpContext.RequestAborted);
+        foreach (var row in rows)
+        {
+            if (row.key is not ("free" or "pro") || row.item.UserData is not { } data) continue;
+            data.Played = false;
+            data.PlaybackPositionTicks = 0;
+            data.PlayedPercentage = null;
+        }
+        var path = c.HttpContext.Request.Path.Value?.TrimEnd('/') ?? "";
+        var prioritize = path.EndsWith("/Views",StringComparison.OrdinalIgnoreCase) ||
+            path.EndsWith("/UserViews",StringComparison.OrdinalIgnoreCase) ||
+            path.EndsWith("/Channels",StringComparison.OrdinalIgnoreCase);
+        var filtered = rows.Where(r => r.key == "" || (r.key == "library" ? access.Any : access.Allows(r.key)))
+            .OrderByDescending(r => prioritize && r.key == "library")
+            .Select(r => r.item).ToArray();
+        if(single != null)
+        {
+            if(filtered.Length == 0) c.Result = new NotFoundResult();
+        }
+        else if(query == null) result.Value = filtered;
+        else
+        {
+            query.TotalRecordCount = Math.Max(0,query.TotalRecordCount - rows.Length + filtered.Length);
+            query.Items = filtered;
+        }
+        await next();
+    }
+}

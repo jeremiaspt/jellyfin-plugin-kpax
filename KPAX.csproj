@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+<PropertyGroup><TargetFramework>net10.0</TargetFramework><Version>0.16.0.0</Version><ImplicitUsings>enable</ImplicitUsings></PropertyGroup>
+<ItemGroup>
+<EmbeddedResource Include="admin.html" />
+<EmbeddedResource Include="menu.js" />
+<EmbeddedResource Include="sports.jpg" />
+<EmbeddedResource Include="poster-free.jpg" />
+<EmbeddedResource Include="poster-pro.jpg" />
+<EmbeddedResource Include="BebasNeue.ttf" />
+<EmbeddedResource Include="OFL.txt" />
+<FrameworkReference Include="Microsoft.AspNetCore.App"/>
+<Reference Include="$(JellyfinDir)/MediaBrowser.Controller.dll" Private="false"/>
+<Reference Include="$(JellyfinDir)/Jellyfin.Data.dll" Private="false"/>
+<Reference Include="$(JellyfinDir)/MediaBrowser.Common.dll" Private="false"/>
+<Reference Include="$(JellyfinDir)/MediaBrowser.Model.dll" Private="false"/>
+<Reference Include="$(JellyfinDir)/Jellyfin.Api.dll" Private="false"/>
+<Reference Include="$(JellyfinDir)/Jellyfin.Database.Implementations.dll" Private="false"/>
+</ItemGroup>
+</Project>

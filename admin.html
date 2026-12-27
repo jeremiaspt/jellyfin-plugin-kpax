@@ -1,0 +1,307 @@
+<div id="kpaxSettings" data-role="page" class="page type-interior pluginConfigurationPage">
+ <style>
+ #kpaxSettings .kpaxPanel{box-sizing:border-box;max-width:48rem;margin:auto;padding:1rem;overflow-wrap:anywhere}
+ #kpaxSettings [hidden]{display:none!important}
+ #kpaxSettings .kpaxBlock{padding:1.15rem 0;border-top:1px solid #8885}
+ #kpaxSettings .kpaxBlock h2{margin:.25rem 0 .75rem;font-size:1.23em}
+ #kpaxSettings .kpaxBlock p{line-height:1.5;margin:.65rem 0}
+ #kpaxSettings .kpaxHead{display:flex;align-items:center;justify-content:space-between;gap:.75rem;flex-wrap:wrap}
+ #kpaxSettings .kpaxHead h1{font-size:1.8rem;letter-spacing:-.03em}
+ #kpaxSettings .kpaxBadge{font-size:.87em;border-radius:4rem;padding:.45em 1em;background:#8882}
+ #kpaxSettings .kpaxBadge[data-ready]{background:#269d7730;color:inherit}
+ #kpaxSettings .kpaxNote{padding:.8rem 1rem;background:#008db51a;border-inline-start:3px solid #00a4dc;border-radius:.2em}
+ #kpaxSettings input:not([type=checkbox]),#kpaxSettings textarea{display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box;padding:.7rem;margin:.5rem 0;color:inherit;border:1px solid #8888;border-radius:.3rem;background:#8881}
+ #kpaxSettings button{max-width:100%;white-space:normal;cursor:pointer;margin:.35rem .4rem .35rem 0}
+ #kpaxSettings button:disabled{opacity:.55}
+ #kpaxSettings summary{cursor:pointer;padding:.65rem 0}
+ #kpaxSettings #kpaxCommand{display:block;font:600 1.18em monospace;letter-spacing:.04em;user-select:all;overflow-wrap:anywhere}
+ #kpaxSettings #kpaxTime{font-variant-numeric:tabular-nums}
+ </style>
+ <div data-role="content"><div class="content-primary kpaxPanel">
+ <div class="kpaxHead"><h1>KPAX.TV</h1><span id="kpaxBadge" class="kpaxBadge">A verificar…</span></div>
+ <section class="kpaxBlock" aria-labelledby="kpaxServerTitle">
+ <h2 id="kpaxServerTitle">1 · Autorizar o servidor</h2>
+ <p id="kpaxStatus" role="status" aria-live="polite">A consultar a autorização…</p>
+ <form id="kpaxActivate" autocomplete="off" hidden>
+ <p>Pede ao responsável da KPAX.TV os dados de ativação por mensagem privada. Cola o conteúdo completo abaixo.</p>
+ <label for="kpaxEndpoint">Dados de ativação</label>
+ <input id="kpaxEndpoint" type="password" required maxlength="1024" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="Cola os dados recebidos em privado">
+ <button is="emby-button" type="submit" class="raised button-submit">Gerar código do servidor</button>
+ </form>
+ <div id="kpaxPending" class="kpaxNote" hidden>
+ <p>Envia apenas este código e o nome do servidor ao responsável da KPAX.TV em privado no Discord.</p>
+ <code id="kpaxCommand"></code>
+ <p id="kpaxTime"></p>
+ <button type="button" class="raised button-submit" is="emby-button" id="kpaxCopyServer">Copiar código</button>
+ <span id="kpaxCopyServerStatus" role="status"></span>
+ <p>Esta página confirma a aprovação automaticamente enquanto estiver aberta.</p>
+ </div>
+ <button type="button" class="raised button-submit" is="emby-button" id="kpaxResume" hidden>Retomar pedido</button>
+ <button type="button" is="emby-button" class="raised" id="kpaxCheck">Verificar estado</button>
+ <details id="kpaxAdvanced" hidden><summary>Gerir autorização</summary>
+ <p>Remover a configuração local interrompe o acesso deste servidor. Para revogar a autorização no Discord, contacta o responsável.</p>
+ <button type="button" is="emby-button" class="raised" id="kpaxForget" hidden>Remover configuração local</button></details>
+ </section>
+ <section class="kpaxBlock" id="kpaxAccounts" hidden>
+ <h2>2 · Associar utilizadores</h2>
+ <p>Cada pessoa pode usar o menu KPAX.TV — Discord no seu perfil. Para tratar dos pedidos em conjunto, procura as contas abaixo e gera um código por pessoa. Envia os códigos em privado ao responsável da KPAX.TV com a indicação da conta Discord de cada pessoa. Cada código vale 5 minutos.</p>
+ <div id="kpaxRequests" hidden>
+ <label for="kpaxCodes">Pedidos pendentes neste painel</label>
+ <textarea readonly id="kpaxCodes" rows="4" style="display:block;width:100%;box-sizing:border-box"></textarea>
+ <button type="button" class="raised" is="emby-button" id="kpaxCopy">Copiar pedidos</button>
+ <button type="button" class="raised" is="emby-button" id="kpaxHide">Limpar da vista</button>
+ <p id="kpaxCopyStatus" role="status"></p>
+ </div>
+ <form id="kpaxSearchForm">
+ <label for="kpaxSearch">Utilizador Jellyfin</label>
+ <input id="kpaxSearch" is="emby-input" type="search" maxlength="100" placeholder="Nome ou parte do nome">
+ <button class="raised" is="emby-button" type="submit">Consultar contas</button>
+ </form>
+ <details><summary>3 · Testar a reprodução</summary><p>Entra com uma conta associada, atualiza a página e abre a biblioteca KPAX.TV. Escolhe um canal em direto a que a conta tenha acesso. Se a biblioteca não aparecer, confirma os cargos no Discord e executa a tarefa de atualização de canais no Jellyfin.</p></details>
+ <p id="kpaxResult" role="status"></p>
+ <div id="kpaxRows"></div>
+ <button type="button" class="raised" is="emby-button" id="kpaxPrev" hidden>Anterior</button>
+ <button type="button" class="raised" is="emby-button" id="kpaxNext" hidden>Seguinte</button>
+ </section>
+ <section class="kpaxBlock" aria-labelledby="kpaxUpdateTitle">
+ <h2 id="kpaxUpdateTitle">Atualizações · Beta</h2>
+ <p id="kpaxVersions"></p>
+ <p id="kpaxUpdateStatus" role="status"></p>
+ <button type="button" class="raised" is="emby-button" id="kpaxRefresh">Verificar atualizações</button>
+ <button type="button" class="raised button-submit" is="emby-button" id="kpaxInstall" hidden>Instalar atualização</button>
+ <details style="margin:1em 0"><summary style="cursor:pointer">Histórico de alterações</summary><div id="kpaxHistory"></div></details>
+ </section>
+ <section class="kpaxBlock" aria-labelledby="kpaxIntegrationTitle">
+ <h2 id="kpaxIntegrationTitle">Integrações</h2>
+ <label><input id="kpaxTrace" type="checkbox" disabled> Ativar compatibilidade com Tracearr</label>
+ <p>Apresenta FREE e PRO como TV em direto ao Tracearr nas sessões deste servidor. Não importa reproduções anteriores nem sessões do site ou de outros servidores.</p>
+ <p id="kpaxTraceStatus" role="status"></p>
+ </section>
+ </div></div>
+ <script>
+ (function(){
+ const page=document.getElementById('kpaxSettings');
+ const el=id=>page.querySelector('#kpax'+id);
+ let timer,until=0,busy=false;
+ function stop(){
+  clearInterval(timer);until=0;
+  el('Pending').hidden=true;el('Command').textContent='';el('Time').textContent='';el('CopyServerStatus').textContent='';
+ }
+ async function request(action,body){
+  const url=new URL(ApiClient.getUrl('Kpax/admin/'+action),location.href);
+  if(url.origin!==location.origin)throw Error('Abre o Jellyfin Web deste servidor.');
+  let r;
+  const controller=new AbortController();
+  const timeout=setTimeout(()=>controller.abort(),action.startsWith('install/')?120000:25000);
+  try{r=await fetch(url,{signal:controller.signal,method:body?'POST':'GET',headers:{Authorization:'MediaBrowser Token="'+ApiClient.accessToken()+'"','Content-Type':'application/json'},body:body?JSON.stringify(body):undefined,cache:'no-store',redirect:'error'})}
+  catch{throw Error('Sem resposta do Jellyfin. Verifica a ligação e volta a consultar o estado.')}
+  finally{clearTimeout(timeout)}
+  if(action.startsWith('install/') && !r.ok)throw Error(r.status===409?'A versão mudou ou já foi instalada. Verifica novamente.':'Falha ao instalar. Consulta o registo do Jellyfin.');
+  if(action==='complete' && [403,404].includes(r.status))return null;
+  if(r.status===401||r.status===403)throw Error('Entra novamente com uma conta de administração do Jellyfin.');
+  if(r.status===400)throw Error('Dados inválidos. Confirma que copiaste o conteúdo completo.');
+  if(r.status===429)throw Error('Demasiados pedidos. Aguarda alguns segundos antes de tentar novamente.');
+  if(r.status>=500)throw Error('Serviço temporariamente indisponível. Mantém a configuração e tenta novamente.');
+  if(r.status===409)throw Error('Já existe um pedido ou autorização. Verifica o estado ou contacta o operador.');
+  if(!r.ok)throw Error('Não foi possível validar. Verifica o endereço e a ligação ao serviço.');
+  return r.json();
+ }
+ async function tracearr(save){
+  const box=el('Trace'),status=el('TraceStatus');
+  box.disabled=true;
+  try{
+   const data=await request('tracearr',save?{enabled:box.checked}:undefined);
+   box.checked=data.enabled;
+   status.textContent=save?'Alteração guardada.':'';
+   box.disabled=false;
+  }catch{
+   if(save)box.checked=!box.checked;
+   status.textContent='Não foi possível '+(save?'guardar':'ler')+' a opção. Volta a abrir o painel.';
+   box.disabled=!save;
+  }
+ }
+ el('Trace').onchange=()=>tracearr(true);
+ tracearr(false);
+ let visible=true;
+ function badge(text,ok=false){
+  el('Badge').textContent=text;el('Badge').toggleAttribute('data-ready',ok);
+ }
+ function resume(text){
+  stop();badge('A aguardar aprovação');
+  el('Activate').hidden=true;el('Resume').hidden=false;
+  el('Status').textContent=text;
+  el('Advanced').hidden=el('Forget').hidden=false;
+ }
+ el('CopyServer').onclick=async()=>{
+  const code=el('Command').textContent;
+  if(!code||Date.now()>=until)return;
+  try{await navigator.clipboard.writeText(code);el('CopyServerStatus').textContent='Código copiado.'}
+  catch{const range=document.createRange();range.selectNodeContents(el('Command'));const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);el('CopyServerStatus').textContent='Copia o código selecionado.'}
+ };
+ async function run(action,body){
+  if(busy||!visible)return;
+  busy=true;
+  const buttons=['Check','Forget','Resume','Activate'].map(k=>k==='Activate'?el(k).querySelector('button'):el(k));
+  buttons.forEach(b=>b.disabled=true);
+  try{
+   let a=await request(action,body);
+   if(!visible)return;
+   if(action==='enroll'||action==='resume'){
+    if(!/^KPS-[A-F0-9]{12}$/.test(a.code)||!Number.isInteger(a.seconds)||a.seconds<1||a.seconds>600)throw Error('Pedido inválido. Verifica o estado do servidor.');
+    resume('A aguardar aprovação no Discord.');
+    until=Date.now()+1000*a.seconds;
+    el('Command').textContent=a.code;
+    el('Pending').hidden=false;el('Resume').hidden=true;
+    const tick=()=>{
+     if(!page.isConnected||!visible){stop();return}
+     const n=Math.max(0,Math.ceil((until-Date.now())/1000));
+     el('Time').textContent='Expira em '+Math.floor(n/60)+':'+String(n%60).padStart(2,'0');
+     if(!n)resume('O código expirou. Retoma o pedido para obter um novo código.');
+     else if(n%5===0)run('complete',{});
+    };
+    timer=setInterval(tick,1000);tick();return;
+   }
+   if(!a&&until)return;
+   if(!a)a=await request('status');
+   if(!visible)return;
+   stop();
+   el('Accounts').hidden=!a.active;
+   if(!a.active){clearRows();clearCodes();}
+   el('Advanced').hidden=el('Forget').hidden=!(a.configured||a.pending);
+   el('Activate').hidden=!!(a.configured||a.pending||a.active);
+   el('Resume').hidden=true;
+   if(a.active){
+    badge('Servidor autorizado',true);
+    el('Status').textContent='Servidor autorizado. Já podes gerir as contas abaixo.';
+   }else if(a.configured){
+    badge(a.unavailable?'Serviço indisponível':'Autorização por confirmar');
+    el('Status').textContent=a.unavailable?'Não foi possível contactar o serviço. Mantém a configuração e tenta novamente.':'Confirma a autorização com o responsável da KPAX.TV antes de remover a configuração.';
+   }else if(a.pending)resume('Há um pedido pendente. Se já foi aprovado, verifica o estado. Caso contrário, retoma o pedido.');
+   else{badge('Por ativar');el('Status').textContent='A ativação é feita uma vez por servidor Jellyfin.'}
+  }catch(e){
+   if(!visible)return;
+   if(!until)badge('Verificação pendente');
+   el('Status').textContent=e.message;
+  }
+  finally{buttons.forEach(b=>b.disabled=false);busy=false}
+ }
+ let updateBusy=false,version='',currentPage=0,term='',sequence=0;
+ function add(parent,tag,text){
+  const node=document.createElement(tag);node.textContent=text;parent.appendChild(node);return node;
+ }
+ async function updates(install=false){
+  if(updateBusy)return;
+  if(install&&(!version||!confirm('Instalar KPAX.TV '+version+' do catálogo beta? Será necessário reiniciar o Jellyfin.')))return;
+  updateBusy=true;el('Refresh').disabled=true;el('Install').hidden=true;
+  const status=el('UpdateStatus');
+  status.textContent=install?'A instalar…':'A verificar o catálogo beta…';
+  try{
+   if(install)await request('install/'+version,{confirm:true});
+   const a=await request('updates');
+   version=a.available||'';
+   el('Versions').textContent='Instalada · '+a.installed+'   |   Disponível · '+(version||'indisponível');
+   status.textContent=a.restart?'Reinicia o Jellyfin para ativar a atualização. Versão em execução · '+a.running:
+    !version?'Não foi possível consultar o catálogo beta.':a.canInstall?'Nova versão disponível.':'Não há uma versão mais recente no catálogo beta.';
+   el('Install').hidden=!a.canInstall;
+   el('Install').textContent='Instalar '+version;
+   el('History').replaceChildren();
+   for(const item of a.history){
+    add(el('History'),'h3',item.version);add(el('History'),'p',item.notes||'Sem notas.');
+   }
+  }catch(e){status.textContent=e.message}
+  finally{updateBusy=false;el('Refresh').disabled=false}
+ }
+ const codes=new Map();
+ let expiryTimer;
+ function showCodes(){
+  clearTimeout(expiryTimer);
+  const now=Date.now();
+  for(const [id,x] of codes)if(x.until<=now)codes.delete(id);
+  const entries=[...codes.values()];
+  el('Requests').hidden=!entries.length;
+  el('Codes').value=entries.map(x=>x.name+' · '+x.code+' · até '+new Date(x.until).toLocaleTimeString()).join('\n');
+  el('CopyStatus').textContent='';
+  if(entries.length)expiryTimer=setTimeout(showCodes,Math.max(1,Math.min(...entries.map(x=>x.until))-now));
+ }
+ function clearCodes(){codes.clear();showCodes()}
+ el('Hide').onclick=clearCodes;
+ el('Copy').onclick=async()=>{
+  showCodes();if(!codes.size)return;
+  try{await navigator.clipboard.writeText(el('Codes').value);el('CopyStatus').textContent='Pedidos copiados. Partilha apenas em privado.'}
+  catch{el('Codes').select();el('CopyStatus').textContent='Copia o texto selecionado.'}
+ };
+ function clearRows(){
+  sequence++;el('Rows').replaceChildren();el('Result').textContent='';
+  el('Prev').hidden=el('Next').hidden=true;
+ }
+ async function accounts(index,notice=''){
+  clearRows();const seq=sequence;
+  el('Result').textContent='A consultar associações…';
+  try{
+   const a=await request('associations?page='+index+'&search='+encodeURIComponent(term));
+   if(!visible||seq!==sequence)return;
+   currentPage=index;
+   el('Prev').hidden=!index;el('Next').hidden=!a.more;
+   el('Result').textContent=notice+(a.rows.length?'Página '+(index+1)+' · '+a.rows.filter(x=>x.linked).length+' de '+a.rows.length+' contas associadas nesta página.':'Nenhuma conta encontrada.');
+   for(const row of a.rows){
+    const box=add(el('Rows'),'div','');
+    box.style.cssText='padding:1em 0;border-top:1px solid #8886';
+    add(box,'strong',row.name);
+    const channels=[row.free?'FREE':'',row.pro?'PRO':''].filter(Boolean).join(' + ');
+    add(box,'p',!row.ok?'Serviço indisponível':!row.linked?'Sem associação':
+     (row.display||'Discord')+' · '+(!row.fresh?'Associação expirada':channels||'Sem cargo válido'));
+    if(!row.ok)continue;
+    if(!row.linked){
+     const pair=add(box,'button','Gerar pedido de associação');
+     pair.type='button';pair.className='raised emby-button';
+     pair.onclick=async()=>{
+      if(!confirm('Gerar código para '+row.name+'? Qualquer código anterior desta conta deixará de funcionar.'))return;
+      pair.disabled=true;
+      const start=Date.now();
+      try{
+       const result=await request('associations/'+row.id+'/pair',{confirm:true});
+       if(!visible||seq!==sequence)return;
+       if(!/^KPU-[A-F0-9]{12}$/.test(result.code)||!(result.seconds>0))throw Error('Pedido inválido.');
+       codes.set(row.id,{name:row.name.replace(/[\r\n]/g,' '),code:result.code,until:start+Math.min(result.seconds,300)*1000});
+       showCodes();el('Result').textContent='Pedido gerado para '+row.name+'.';
+      }catch(e){if(seq===sequence)el('Result').textContent=e.message}
+      finally{pair.disabled=false}
+     };
+     continue;
+    }
+    if(codes.delete(row.id))showCodes();
+    const b=add(box,'button','Desassociar');b.type='button';b.className='raised emby-button';
+    b.onclick=async()=>{
+     if(!confirm('Desassociar '+row.name+' de '+row.display+' apenas neste servidor?'))return;
+     b.disabled=true;
+     try{
+      await request('associations/'+row.id+'/unlink',{confirm:true});
+      if(seq===sequence)await accounts(index,'Associação removida. ');
+     }catch(e){if(seq===sequence){el('Result').textContent=e.message;b.disabled=false}}
+    };
+   }
+  }catch(e){if(seq===sequence)el('Result').textContent=e.message}
+ }
+ el('Refresh').onclick=()=>updates();
+ el('Install').onclick=()=>updates(true);
+ el('SearchForm').onsubmit=e=>{e.preventDefault();term=el('Search').value.trim();accounts(0)};
+ el('Prev').onclick=()=>accounts(currentPage-1);
+ el('Next').onclick=()=>accounts(currentPage+1);
+ page.addEventListener('pagehide',()=>{clearRows();clearCodes();el('Search').value='';term=''});
+ updates();
+ el('Activate').onsubmit=e=>{
+  e.preventDefault();
+  const Address=el('Endpoint').value.trim();
+  el('Endpoint').value='';
+  if(!/^https:\/\//i.test(Address)){el('Status').textContent='Usa os dados de ativação HTTPS enviados pelo responsável.';return}
+  run('enroll',{Address});
+ };
+ el('Resume').onclick=()=>run('resume',{confirm:true});
+ el('Check').onclick=()=>run('complete',{});
+ el('Forget').onclick=()=>{if(confirm('Remover o acesso local? A revogação definitiva é feita pelo operador no Discord.'))run('forget',{})};
+ page.addEventListener('pagehide',()=>{visible=false;stop();el('Endpoint').value='';el('Advanced').open=false});
+ page.addEventListener('pageshow',()=>{if(!visible){visible=true;run('complete',{})}});
+ run('complete',{});
+ })();
+ </script>
+</div>

@@ -1,0 +1,10 @@
+bin/
+obj/
+.env*
+*.pem
+*.key
+*.pfx
+*.log
+kpax-server.json*
+*.db*
+__pycache__/
