@@ -1,1 +1,20 @@
-[]
+[
+  {
+    "guid": "aa270bb1-207a-402b-8340-b93738d72d69",
+    "name": "KPAX.TV",
+    "description": "Canais FREE e PRO para servidores autorizados.",
+    "overview": "KPAX.TV · Catálogo estável",
+    "owner": "jeremiaspt",
+    "category": "Channels",
+    "versions": [
+      {
+        "version": "1.0.0.0",
+        "changelog": "O atualizador interno apresenta o canal da instalação e consulta o catálogo estável nesta edição. Para migrar da beta, usa o catálogo do Jellyfin. Mantém a configuração e confirma a autorização após reiniciar.",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/jeremiaspt/jellyfin-plugin-kpax/7eeb0c5a8f69bdb310b00f5693e0f83efdd7ccae/packages/KPAX_1.0.0.0.zip",
+        "checksum": "b1306d0f25d83443105a428519df7749",
+        "timestamp": "2026-12-27T23:02:36Z"
+      }
+    ]
+  }
+]
