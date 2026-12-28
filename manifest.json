@@ -8,6 +8,14 @@
     "category": "Channels",
     "versions": [
       {
+        "version": "1.2.0.4",
+        "changelog": "Melhorias na apresentação da biblioteca e dos canais no Jellyfin e Moonfin para Android, Android TV e Samsung Tizen. No Moonfin para Tizen, os posters mantêm-se na grelha e a pré-visualização do canal selecionado aparece à direita sobre um fundo escuro. O plugin também ajusta o estado de visualização dos canais em direto.",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/jeremiaspt/jellyfin-plugin-kpax/12838aa23009effaaed34e8704d3db780c6ab355/packages/KPAX_1.2.0.4.zip",
+        "checksum": "9958d8253392b6f6a14e2b1c9e740095",
+        "timestamp": "2026-12-28T02:10:38Z"
+      },
+      {
         "version": "1.1.0.0",
         "changelog": "O atalho KPAX.TV — Discord acompanha o tema do perfil. A biblioteca tem uma nova imagem e permite escolher um cartão personalizado nas definições. O catálogo e as definições passam a apresentar a identidade visual KPAX.TV.",
         "targetAbi": "12.4.0.0",
@@ -24,6 +32,6 @@
         "timestamp": "2026-12-27T23:02:36Z"
       }
     ],
-    "imageUrl": "https://raw.githubusercontent.com/jeremiaspt/jellyfin-plugin-kpax/85945d20edd4ae30fa8239b0966fa0a68c13c158/logo.jpg"
+    "imageUrl": "https://raw.githubusercontent.com/jeremiaspt/jellyfin-plugin-kpax/12838aa23009effaaed34e8704d3db780c6ab355/logo.jpg"
   }
 ]
