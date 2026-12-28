@@ -73,7 +73,7 @@ public sealed class Visibility(Gateway gateway)
 }
 
 // Permissions are applied before sending a list to the client, even on a channel cache hit.
-public sealed class VisibleItems(Visibility visibility, ILibraryManager library) : IAsyncResultFilter
+public sealed class VisibleItems(Visibility visibility, ILibraryManager library, NativeCards cards) : IAsyncResultFilter
 {
     public async Task OnResultExecutionAsync(ResultExecutingContext c, ResultExecutionDelegate next)
     {
@@ -100,6 +100,8 @@ public sealed class VisibleItems(Visibility visibility, ILibraryManager library)
         {
             if (row.key is not ("free" or "pro") || row.item.UserData is not { } data) continue;
             data.Played = false;
+            data.PlayCount = 0;
+            data.LastPlayedDate = null;
             data.PlaybackPositionTicks = 0;
             data.PlayedPercentage = null;
         }
@@ -110,6 +112,29 @@ public sealed class VisibleItems(Visibility visibility, ILibraryManager library)
         var filtered = rows.Where(r => r.key == "" || (r.key == "library" ? access.Any : access.Allows(r.key)))
             .OrderByDescending(r => prioritize && r.key == "library")
             .Select(r => r.item).ToArray();
+        var client = c.HttpContext.User.Claims.FirstOrDefault(x => x.Type.EndsWith("client",StringComparison.OrdinalIgnoreCase))?.Value;
+        if (string.IsNullOrEmpty(client))
+            client = System.Text.RegularExpressions.Regex.Match(c.HttpContext.Request.Headers.Authorization.ToString(),
+                @"Client=""([^""]+)""",System.Text.RegularExpressions.RegexOptions.IgnoreCase).Groups[1].Value;
+        var moon = client.StartsWith("Moonfin",StringComparison.OrdinalIgnoreCase);
+        var samsungMoon = moon && client.Contains("Tizen",StringComparison.OrdinalIgnoreCase);
+        var native = client.Contains("Android",StringComparison.OrdinalIgnoreCase) ||
+                     client.Contains("Tizen",StringComparison.OrdinalIgnoreCase);
+        if (native && (moon || client.StartsWith("Jellyfin",StringComparison.OrdinalIgnoreCase)))
+        {
+            foreach (var row in rows)
+            {
+                if (row.key == "library" && access.Any)
+                    cards.Library(row.item);
+                if (moon && row.key == "library" && access.Any)
+                {
+                    row.item.Type = Jellyfin.Data.Enums.BaseItemKind.CollectionFolder;
+                    row.item.IsFolder = true;
+                }
+                if (access.Allows(row.key))
+                    cards.Apply(row.item,row.key,c.HttpContext.User.GetUserId(),moon && single != null,samsungMoon);
+            }
+        }
         if(single != null)
         {
             if(filtered.Length == 0) c.Result = new NotFoundResult();

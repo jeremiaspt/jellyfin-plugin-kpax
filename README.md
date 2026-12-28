@@ -105,3 +105,7 @@ O pacote de instalação contém apenas `KPAX.dll`. Para verificar os dois catá
 O código do plugin KPAX.TV é distribuído sob a [GNU General Public License, versão 3](LICENSE) (GPL-3.0-only), sem garantia, nos termos dessa licença. O código-fonte correspondente acompanha o pacote de cada versão publicada. A licença permite estudar, modificar e redistribuir o código nas condições indicadas.
 
 A fonte Bebas Neue, © 2010 Dharma Type, mantém a sua [SIL Open Font License 1.1](OFL.txt). Os direitos de marcas e de conteúdos transmitidos pertencem aos respetivos titulares. A licença do plugin não concede acesso às transmissões.
+
+## Pré-visualizações nas aplicações
+
+Associa a conta no Jellyfin Web e usa a mesma conta na aplicação. A apresentação depende do cliente e das suas definições. No Moonfin para Samsung Tizen, mantém os fundos da biblioteca ativos para veres a pré-visualização à direita dos posters. A imagem acompanha o canal selecionado e pode demorar a atualizar.

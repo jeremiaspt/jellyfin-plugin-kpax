@@ -49,6 +49,8 @@ public sealed class Register : IPluginServiceRegistrator
         services.AddSingleton<Gateway>();
         services.AddSingleton<Artwork>();
         services.AddSingleton<Visibility>();
+        services.AddSingleton<NativeCards>();
+        services.Configure<MvcOptions>(options => options.Filters.Add<NativeImages>());
         services.AddSingleton<PlaybackNotices>();
         services.AddHostedService<ChannelPosters>();
         services.AddSingleton<TracearrSettings>();

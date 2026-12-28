@@ -2,6 +2,10 @@
 
 As versões disponíveis para instalação constam dos catálogos [estável](manifest.json) e [beta](manifest-beta.json). Uma entrada aqui pode corresponder a uma versão em preparação.
 
+## 1.2.0.4
+
+Melhorias na apresentação da biblioteca e dos canais no Jellyfin e Moonfin para Android, Android TV e Samsung Tizen. No Moonfin para Tizen, os posters mantêm-se na grelha e a pré-visualização do canal selecionado aparece à direita sobre um fundo escuro. O plugin também ajusta o estado de visualização dos canais em direto.
+
 ## 1.1.0.0
 
 O atalho KPAX.TV — Discord acompanha o tema do perfil. A biblioteca tem uma nova imagem e permite escolher um cartão personalizado nas definições. O catálogo e as definições passam a apresentar a identidade visual KPAX.TV.
