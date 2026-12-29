@@ -474,9 +474,18 @@ public sealed class Playback(ILibraryManager library, Gateway gateway, PlaybackN
 
     // Media3 rejects HTTP -> HTTPS redirects. Serve a master locally so the player
     // opens Owncast's first rendition directly, with its own IP and no Jellyfin headers.
+    private static bool IsLgTv(string agent) =>
+        agent.Contains("Web0S", StringComparison.OrdinalIgnoreCase) ||
+        agent.Contains("webOS.TV", StringComparison.OrdinalIgnoreCase) ||
+        agent.Contains("LG Smart TV", StringComparison.OrdinalIgnoreCase) ||
+        agent.Contains("NetCast", StringComparison.OrdinalIgnoreCase) ||
+        (agent.Contains("webOS", StringComparison.OrdinalIgnoreCase) &&
+         agent.Contains("SmartTV", StringComparison.OrdinalIgnoreCase));
+
     internal static IActionResult Playlist(string agent, Uri approved, JsonElement format, bool direct, Guid itemId)
     {
-        if (!direct && !agent.StartsWith("Jellyfin for Android/", StringComparison.OrdinalIgnoreCase))
+        var lg = IsLgTv(agent);
+        if (!direct && !lg && !agent.StartsWith("Jellyfin for Android/", StringComparison.OrdinalIgnoreCase))
             return new RedirectResult(approved.AbsoluteUri);
 
         int bandwidth = format.ValueKind == JsonValueKind.Object &&
@@ -484,7 +493,7 @@ public sealed class Playback(ILibraryManager library, Gateway gateway, PlaybackN
             rate.TryGetInt32(out var value) && value > 0 ? value : 8000000;
         // Android 2.7.3 derives its cache key from a UUID path component,
         // including on relative segment requests. Keep the signed ticket intact.
-        var variant = new Uri(approved, direct ? "0/stream.m3u8" : $"{itemId:N}/0/stream.m3u8");
+        var variant = new Uri(approved, direct || lg ? "0/stream.m3u8" : $"{itemId:N}/0/stream.m3u8");
         return new ContentResult
         {
             ContentType = "application/vnd.apple.mpegurl",
@@ -623,7 +632,8 @@ public sealed class Playback(ILibraryManager library, Gateway gateway, PlaybackN
                 notices.Start(user, grant?.Device ?? http.User.GetDeviceId(), id, channel, ticket);
             context.Result = Playlist(request.Headers.UserAgent.ToString(), url, format, direct, id);
             logger.LogInformation("KPAX {Channel} HLS route={Route}", channel,
-                grant != null ? "external" : direct ? "static" : context.Result is RedirectResult ? "redirect" : "android");
+                grant != null ? "external" : direct ? "static" : context.Result is RedirectResult ? "redirect" :
+                IsLgTv(request.Headers.UserAgent.ToString()) ? "lg" : "android");
         }
         else
         {
@@ -683,7 +693,7 @@ public sealed class WebMenu : IStartupFilter
                 !response.Headers.ContainsKey("Content-Encoding"))
             {
                 var html = Encoding.UTF8.GetString(data);
-                const string script = "<script defer src=\"../Kpax/menu.js?v=1.2.0.13\"></script>";
+                const string script = "<script defer src=\"../Kpax/menu.js?v=1.2.0.14\"></script>";
                 data = Encoding.UTF8.GetBytes(html.Replace("</head>", script + "</head>", StringComparison.OrdinalIgnoreCase));
                 response.Headers.Remove("ETag");
                 response.Headers.CacheControl = "no-store";

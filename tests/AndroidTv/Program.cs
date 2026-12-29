@@ -29,3 +29,18 @@ foreach (bool folder in new[]{true,false})
     Check(dto.Id==id && dto.IsFolder==folder && dto.Name==tier);
 }
 Console.WriteLine("OK: TV grid, details, IDs, player clients and permissions");
+
+var playlist = typeof(Playback).GetMethod("Playlist", Flags);
+var approved = new Uri("https://example.invalid/live/ticket/master.m3u8");
+var channelId = Guid.NewGuid();
+object Route(string ua, bool direct=false) => playlist.Invoke(null, new object[]{
+    ua, approved, default(System.Text.Json.JsonElement), direct, channelId });
+string Master(string ua, bool direct=false) =>
+    ((Microsoft.AspNetCore.Mvc.ContentResult)Route(ua,direct)).Content;
+foreach (var ua in new[]{"Mozilla/5.0 (Web0S; Linux/SmartTV)", "LG Smart TV", "webOS.TV", "webOS SmartTV", "NetCast"})
+    Check(Master(ua) == "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=8000000\nhttps://example.invalid/live/ticket/0/stream.m3u8\n");
+foreach (var ua in new[]{"Mozilla/5.0", "Tizen", "Android TV", ""})
+    Check(Route(ua) is Microsoft.AspNetCore.Mvc.RedirectResult r && r.Url == approved.AbsoluteUri);
+Check(Master("Jellyfin for Android/2.7.3").Contains($"/ticket/{channelId:N}/0/stream.m3u8"));
+Check(Master("VLC",true).Contains("/ticket/0/stream.m3u8"));
+Console.WriteLine("OK: LG, browser, Android and VLC playlists");

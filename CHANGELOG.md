@@ -1,4 +1,8 @@
-# Alterações
+# AlteraÃ§Ãµes
+
+## 1.2.0.14
+
+Legacy para Jellyfin 10.10.7. Em televisores LG identificados pelo User-Agent, o plugin serve a playlist principal HLS localmente e aponta para a primeira variante autorizada da emissão FREE ou PRO. Sem transcodificação adicional. Registo HLS route=lg. Validação na televisão pendente.
 
 ## 1.2.0.13
 
