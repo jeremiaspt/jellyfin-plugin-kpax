@@ -270,8 +270,20 @@ new MutationObserver(mount).observe(document.documentElement,{childList:true,sub
      target.closest('button,input,select,textarea,label,.cardOverlayButton,[role="checkbox"],[contenteditable="true"]'))return;
   const action=target.closest('[data-action]')?.dataset.action;
   if(action&&!['link','details'].includes(action))return;
-  const play=t.querySelector('button[data-action="play"]:enabled,button.cardOverlayFab-primary[data-action="resume"]:enabled');
-  if(!play||play.getAttribute('aria-disabled')==='true')return;
+  const play=t.querySelector('button[data-action="play"],button.cardOverlayFab-primary[data-action="resume"]');
+  if(!play){
+   // Mobile cards may omit the overlay button. Jellyfin's itemsContainer
+   // reads data-action while this same click bubbles, preserving the chosen player.
+   const link=target.closest('.itemAction');
+   if(!link||!t.contains(link)||!t.closest('.itemsContainer')||
+      !['link','details'].includes(link.dataset.action)||link.getAttribute('aria-disabled')==='true')return;
+   const previous=link.dataset.action;
+   link.dataset.action='play';
+   e.preventDefault();
+   setTimeout(()=>{if(link.dataset.action==='play')link.dataset.action=previous},0);
+   return;
+  }
+  if(play.disabled||play.getAttribute('aria-disabled')==='true')return;
   e.preventDefault();
   e.stopImmediatePropagation();
   play.click();

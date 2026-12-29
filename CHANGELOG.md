@@ -1,5 +1,9 @@
 # Alterações
 
+## 1.2.0.11
+
+Legacy para Jellyfin 10.10.7. Na interface Web usada pelo Jellyfin Android em telemóveis e tablets, tocar na imagem ou no nome do FREE ou PRO pede a reprodução ao Jellyfin mesmo nos cartões sem botão Play separado. Mantém o leitor selecionado na aplicação. A alteração não abrange clientes com interface nativa própria.
+
 ## 1.2.0.10
 
 Legacy para Jellyfin 10.10.7. No Jellyfin Web, clicar na imagem ou no nome de KPAX.TV FREE ou PRO aciona o botão de reprodução do próprio cartão, quando disponível. Assim evita-se abrir a ficha que podia apresentar um erro de fonte multimédia. A biblioteca e os outros controlos mantêm o comportamento habitual.

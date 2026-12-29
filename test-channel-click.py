@@ -48,5 +48,48 @@ with sync_playwright() as pw:
     page.locator("main").evaluate("e=>e.classList.remove('withMultiSelect')")
     page.locator("[data-id=free] button.cardOverlayButton").evaluate("e=>e.remove()")
     check("free", ".cardText a", "link")
+    # Exercise touch events in a mobile Chromium viewport, including the
+    # delegated itemAction contract used by Jellyfin Web without a Play overlay.
+    for width in (390, 820):
+        mobile = browser.new_page(viewport={"width": width, "height": 900},
+                                  has_touch=True, is_mobile=True)
+        mobile.set_default_timeout(3000)
+        mobile.route("https://test.invalid/**", lambda route: route.fulfill(
+            content_type="text/html", body='<meta name="viewport" content="width=device-width">'
+            '<style>.cardImageContainer,.cardText a,button{display:block;padding:12px}</style>'
+            '<main class="itemsContainer"></main>'))
+        mobile.goto("https://test.invalid/")
+        mobile.evaluate("""html => {
+            const grid=document.querySelector('main');
+            grid.innerHTML=html;
+            grid.querySelectorAll('a,button').forEach(el=>el.classList.add('itemAction'));
+            grid.querySelector('[data-id=free] .cardOverlayButton').remove();
+            window.calls=[];
+            grid.addEventListener('click',e=>{
+                const el=e.target.closest('.itemAction');
+                if(!el)return;
+                calls.push([el.closest('.card').dataset.id,el.dataset.action]);
+                e.preventDefault();
+            });
+        }""", card("free", "KPAX.TV FREE", "play") + card("pro", "KPAX.TV PRO", "play")
+           + card("other", "Other", "play"))
+        mobile.add_script_tag(path=str(Path(__file__).with_name("menu.js")))
+        mobile.wait_for_selector(".kpaxArt", state="attached")
+
+        def tap(key, selector, expected):
+            mobile.locator(f'[data-id="{key}"] {selector}').tap()
+            mobile.wait_for_function("document.querySelector('[data-id=free] a').dataset.action==='link'")
+            assert mobile.evaluate("calls.splice(0)") == [[key, expected]]
+            assert not mobile.evaluate("location.hash")
+
+        for key in ["free", "pro"]:
+            tap(key, ".cardImageContainer", "play")
+            tap(key, ".cardText a", "play")
+            tap(key, "[data-action=favorite]", "favorite")
+        tap("other", ".cardImageContainer", "link")
+        mobile.locator("main").evaluate("el=>el.classList.add('withMultiSelect')")
+        tap("free", ".cardText a", "link")
+        mobile.close()
+        print("Mobile card taps OK", width)
     browser.close()
     print("Legacy Web channel clicks OK")
