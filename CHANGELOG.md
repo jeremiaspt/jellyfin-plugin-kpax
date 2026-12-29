@@ -2,6 +2,10 @@
 
 As versões disponíveis para instalação constam dos catálogos [estável](manifest.json) e [beta](manifest-beta.json). Uma entrada aqui pode corresponder a uma versão em preparação.
 
+## 1.2.0.7
+
+Atualização do canal estável para Jellyfin 12.4. O leitor integrado do Jellyfin Android recebe a lista HLS sem redirecionamento. Os pedidos de vídeo estático do leitor externo passam pelo controlo de acesso dos canais FREE e PRO. A reprodução nos dois leitores ainda aguarda confirmação em dispositivos Android.
+
 ## 1.2.0.6
 
 Beta para testes no Jellyfin Android. O leitor integrado recebe uma lista HLS sem redirecionamento. Os pedidos de vídeo estático do leitor externo passam pelo mesmo controlo de acesso dos canais FREE e PRO. Validação nos dispositivos pendente.

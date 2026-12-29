@@ -13,7 +13,7 @@ namespace KPAX;
 public sealed class ManagementController(IInstallationManager installer, IPluginManager plugins,
     IUserManager users, Gateway gateway, Visibility visibility) : ControllerBase
 {
-    private const bool Stable = false;
+    private const bool Stable = true;
     private const string Root = "https://raw.githubusercontent.com/jeremiaspt/jellyfin-plugin-kpax/";
     private static readonly Guid PluginId = new("aa270bb1-207a-402b-8340-b93738d72d69");
     private static readonly Version Running = typeof(Plugin).Assembly.GetName().Version!;
