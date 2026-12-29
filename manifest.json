@@ -8,6 +8,14 @@
     "category": "Channels",
     "versions": [
       {
+        "version": "1.2.0.7",
+        "changelog": "Atualização do canal estável para Jellyfin 12.4. O leitor integrado do Jellyfin Android recebe a lista HLS sem redirecionamento. Os pedidos de vídeo estático do leitor externo passam pelo controlo de acesso dos canais FREE e PRO. A reprodução nos dois leitores ainda aguarda confirmação em dispositivos Android.",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/jeremiaspt/jellyfin-plugin-kpax/303833f787eac887995ba5c46d46fd0427e3fc91/packages/KPAX_1.2.0.7.zip",
+        "checksum": "d7eda0238344ac0f518c212064501926",
+        "timestamp": "2026-12-29T01:10:38Z"
+      },
+      {
         "version": "1.2.0.4",
         "changelog": "Melhorias na apresentação da biblioteca e dos canais no Jellyfin e Moonfin para Android, Android TV e Samsung Tizen. No Moonfin para Tizen, os posters mantêm-se na grelha e a pré-visualização do canal selecionado aparece à direita sobre um fundo escuro. O plugin também ajusta o estado de visualização dos canais em direto.",
         "targetAbi": "12.4.0.0",
@@ -32,6 +40,6 @@
         "timestamp": "2026-12-27T23:02:36Z"
       }
     ],
-    "imageUrl": "https://raw.githubusercontent.com/jeremiaspt/jellyfin-plugin-kpax/12838aa23009effaaed34e8704d3db780c6ab355/logo.jpg"
+    "imageUrl": "https://raw.githubusercontent.com/jeremiaspt/jellyfin-plugin-kpax/303833f787eac887995ba5c46d46fd0427e3fc91/logo.jpg"
   }
 ]
