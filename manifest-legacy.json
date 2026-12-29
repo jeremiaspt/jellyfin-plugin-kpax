@@ -8,6 +8,14 @@
     "category": "Channels",
     "versions": [
       {
+        "version": "1.2.0.9",
+        "changelog": "Legacy para Jellyfin 10.10.7 e .NET 8. O leitor integrado do Jellyfin Android recebe endereços HLS com o identificador do canal. O VLC recebe um bilhete de utilização única, válido durante 30 segundos, associado ao canal, à sessão e ao endereço de rede observado pelo servidor. O Web Player mantém o tratamento HLS da versão Legacy. A validação no Raspberry Pi está pendente.",
+        "targetAbi": "10.10.7.0",
+        "sourceUrl": "https://raw.githubusercontent.com/jeremiaspt/jellyfin-plugin-kpax/8170de022ac764b5998864247bd49d73225f08b4/packages/KPAX_1.2.0.9.zip",
+        "checksum": "85818ade4810438dd3868996f1183827",
+        "timestamp": "2026-12-29T02:41:06Z"
+      },
+      {
         "version": "1.2.0.6",
         "changelog": "Legacy experimental para testes no Jellyfin Android. O leitor integrado recebe uma lista HLS sem redirecionamento. Os pedidos de vídeo estático do leitor externo passam pelo mesmo controlo de acesso dos canais FREE e PRO. Validação nos dispositivos pendente.",
         "targetAbi": "10.10.7.0",
@@ -24,6 +32,6 @@
         "timestamp": "2026-12-29T00:27:15Z"
       }
     ],
-    "imageUrl": "https://raw.githubusercontent.com/jeremiaspt/jellyfin-plugin-kpax/8e5ea2ff7a4288da7a6eebe22c9a9639ee80bc9f/logo.jpg"
+    "imageUrl": "https://raw.githubusercontent.com/jeremiaspt/jellyfin-plugin-kpax/8170de022ac764b5998864247bd49d73225f08b4/logo.jpg"
   }
 ]
