@@ -469,13 +469,43 @@ public sealed class Playback(ILibraryManager library, Gateway gateway, PlaybackN
         return u.Scheme + "://" + host + (u.IsDefaultPort ? "" : ":" + u.Port);
     }
 
+    // Media3 rejects HTTP -> HTTPS redirects. Serve a master locally so the player
+    // opens Owncast's first rendition directly, with its own IP and no Jellyfin headers.
+    internal static IActionResult Playlist(string agent, Uri approved, JsonElement format, bool direct)
+    {
+        if (!direct && !agent.StartsWith("Jellyfin for Android/", StringComparison.OrdinalIgnoreCase))
+            return new RedirectResult(approved.AbsoluteUri);
+
+        int bandwidth = format.ValueKind == JsonValueKind.Object &&
+            format.TryGetProperty("bitrate", out var rate) && rate.ValueKind == JsonValueKind.Number &&
+            rate.TryGetInt32(out var value) && value > 0 ? value : 8000000;
+        var variant = new Uri(approved, "0/stream.m3u8");
+        return new ContentResult
+        {
+            ContentType = "application/vnd.apple.mpegurl",
+            Content = $"#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH={bandwidth}\n{variant.AbsoluteUri}\n"
+        };
+    }
+
+    internal static bool IsStaticVideo(string path, string method, string flag, Guid itemId)
+    {
+        if (method is not ("GET" or "HEAD") || !string.Equals(flag, "true", StringComparison.OrdinalIgnoreCase))
+            return false;
+        var parts = path.TrimEnd('/').Split('/');
+        return parts.Length >= 4 && parts[^3].Equals("Videos", StringComparison.OrdinalIgnoreCase)
+            && Guid.TryParse(parts[^2], out var video) && video == itemId
+            && parts[^1].Equals("stream", StringComparison.OrdinalIgnoreCase);
+    }
+
     public async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
     {
         var http = context.HttpContext;
         var path = http.Request.Path.Value ?? "";
         var info = path.TrimEnd('/').EndsWith("/PlaybackInfo", StringComparison.OrdinalIgnoreCase);
-        if ((!info && !path.EndsWith("/master.m3u8", StringComparison.OrdinalIgnoreCase))
-            || !context.ActionArguments.TryGetValue("itemId", out var value) || value is not Guid id)
+        if (!context.ActionArguments.TryGetValue("itemId", out var value) || value is not Guid id)
+        { await next(); return; }
+        var direct = IsStaticVideo(path, http.Request.Method, http.Request.Query["static"].ToString(), id);
+        if (!info && !direct && !path.EndsWith("/master.m3u8", StringComparison.OrdinalIgnoreCase))
         { await next(); return; }
         var item = library.GetItemById(id);
         if (item == null || item.ChannelId == Guid.Empty ||
@@ -525,7 +555,7 @@ public sealed class Playback(ILibraryManager library, Gateway gateway, PlaybackN
             if (result.Data.TryGetProperty("playback", out var reference) &&
                 reference.ValueKind == JsonValueKind.String && reference.GetString() is { Length: 32 } ticket)
                 notices.Start(user, http.User.GetDeviceId(), id, channel, ticket);
-            context.Result = new RedirectResult(url.AbsoluteUri);
+            context.Result = Playlist(request.Headers.UserAgent.ToString(), url, format, direct);
         }
         else
         {
