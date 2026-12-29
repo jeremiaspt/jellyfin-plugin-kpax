@@ -8,6 +8,14 @@
     "category": "Channels",
     "versions": [
       {
+        "version": "1.2.0.13",
+        "changelog": "Legacy para Jellyfin 10.10.7. No modo TV do Jellyfin Web, os cartões FREE e PRO apresentados como botões passam a pedir reprodução ao carregar em OK. A identificação dos canais também reconhece o nome acessível do cartão. Ajustes de compatibilidade das pré-visualizações com motores Web mais antigos. Validação numa LG real pendente.",
+        "targetAbi": "10.10.7.0",
+        "sourceUrl": "https://raw.githubusercontent.com/jeremiaspt/jellyfin-plugin-kpax/bac40c042b4d18481fa6f10e0c9d53b7d8bbfa89/packages/KPAX_1.2.0.13.zip",
+        "checksum": "89ae7855d7e0688c788803dd834036fb",
+        "timestamp": "2026-12-29T04:31:45Z"
+      },
+      {
         "version": "1.2.0.12",
         "changelog": "Legacy experimental para Jellyfin 10.10.7. Na grelha da aplicação oficial Jellyfin para Android TV, FREE e PRO são apresentados como canais de TV para tentar iniciar a reprodução com OK. A consulta individual mantém o vídeo original. A alteração depende do comportamento da versão da app e aguarda validação numa televisão.",
         "targetAbi": "10.10.7.0",
@@ -56,6 +64,6 @@
         "timestamp": "2026-12-29T00:27:15Z"
       }
     ],
-    "imageUrl": "https://raw.githubusercontent.com/jeremiaspt/jellyfin-plugin-kpax/c04bb7b9e517de3946d6e8cf64da9bcb0531966f/logo.jpg"
+    "imageUrl": "https://raw.githubusercontent.com/jeremiaspt/jellyfin-plugin-kpax/bac40c042b4d18481fa6f10e0c9d53b7d8bbfa89/logo.jpg"
   }
 ]
