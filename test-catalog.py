@@ -1,4 +1,4 @@
-"""Validate both catalogs against source-controlled release archives."""
+"""Validate catalogs against source-controlled release archives."""
 import hashlib
 import json
 import re
@@ -14,7 +14,7 @@ def require(ok, message):
         raise ValueError(message)
 
 def validate(channel, seen):
-    filename = "manifest.json" if channel == "stable" else "manifest-beta.json"
+    filename = "manifest.json" if channel == "stable" else f"manifest-{channel}.json"
     catalog = json.loads((root / filename).read_text(encoding="utf-8"))
     if channel == "stable" and catalog == []:
         print("Stable catalog ready, no releases yet")
@@ -31,7 +31,7 @@ def validate(channel, seen):
         require(version not in seen, "Version shared across channels")
         seen.add(version)
         require(channel != "stable" or number[0] >= 1, "Pre-1.0 stable package")
-        require(release["targetAbi"] == "12.4.0.0", "Unexpected ABI")
+        require(release["targetAbi"] == (".".join(("10","10","7","0")) if channel == "legacy" else "12.4.0.0"), "Unexpected ABI")
         require(previous is None or previous > number, "Duplicate or unordered version " + version)
         previous = number
         name = "KPAX_" + version + ".zip"
@@ -57,7 +57,7 @@ def validate(channel, seen):
 
 if __name__ == "__main__":
     seen = set()
-    for channel in ("stable", "beta"):
+    for channel in ("stable", "beta", "legacy"):
         validate(channel, seen)
     require({p.name for p in (root / "packages").glob("*.zip")} ==
             {"KPAX_" + v + ".zip" for v in seen}, "Unlisted package")

@@ -1,0 +1,21 @@
+[
+  {
+    "guid": "aa270bb1-207a-402b-8340-b93738d72d69",
+    "name": "KPAX.TV",
+    "description": "Edição experimental para Jellyfin 10.10.7 e .NET 8. Testes no Raspberry Pi pendentes.",
+    "overview": "KPAX.TV Legacy · Experimental",
+    "owner": "jeremiaspt",
+    "category": "Channels",
+    "versions": [
+      {
+        "version": "1.2.0.5",
+        "changelog": "Legacy experimental para Jellyfin 10.10.7 e .NET 8. Identificadores de fonte para FREE e PRO e ajustes à reprodução HLS. A validação no Raspberry Pi está pendente.",
+        "targetAbi": "10.10.7.0",
+        "sourceUrl": "https://raw.githubusercontent.com/jeremiaspt/jellyfin-plugin-kpax/ca09014e4a460dd3a9e45b88af9f4a89b8d29a95/packages/KPAX_1.2.0.5.zip",
+        "checksum": "c9c2f90a9fa3e6bc233f2767b334b714",
+        "timestamp": "2026-12-29T00:27:15Z"
+      }
+    ],
+    "imageUrl": "https://raw.githubusercontent.com/jeremiaspt/jellyfin-plugin-kpax/ca09014e4a460dd3a9e45b88af9f4a89b8d29a95/logo.jpg"
+  }
+]
