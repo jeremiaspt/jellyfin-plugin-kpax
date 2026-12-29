@@ -8,6 +8,14 @@
     "category": "Channels",
     "versions": [
       {
+        "version": "1.2.0.14",
+        "changelog": "Legacy para Jellyfin 10.10.7. Em televisores LG identificados pelo User-Agent, o plugin serve a playlist principal HLS localmente e aponta para a primeira variante autorizada da emissão FREE ou PRO. Sem transcodificação adicional. Registo HLS route=lg. Validação na televisão pendente.",
+        "targetAbi": "10.10.7.0",
+        "sourceUrl": "https://raw.githubusercontent.com/jeremiaspt/jellyfin-plugin-kpax/43f4c85d05472aaf076746e05860244691397794/packages/KPAX_1.2.0.14.zip",
+        "checksum": "84fa284421c64a5773770acaac9c3551",
+        "timestamp": "2026-12-29T04:43:12Z"
+      },
+      {
         "version": "1.2.0.13",
         "changelog": "Legacy para Jellyfin 10.10.7. No modo TV do Jellyfin Web, os cartões FREE e PRO apresentados como botões passam a pedir reprodução ao carregar em OK. A identificação dos canais também reconhece o nome acessível do cartão. Ajustes de compatibilidade das pré-visualizações com motores Web mais antigos. Validação numa LG real pendente.",
         "targetAbi": "10.10.7.0",
@@ -64,6 +72,6 @@
         "timestamp": "2026-12-29T00:27:15Z"
       }
     ],
-    "imageUrl": "https://raw.githubusercontent.com/jeremiaspt/jellyfin-plugin-kpax/bac40c042b4d18481fa6f10e0c9d53b7d8bbfa89/logo.jpg"
+    "imageUrl": "https://raw.githubusercontent.com/jeremiaspt/jellyfin-plugin-kpax/43f4c85d05472aaf076746e05860244691397794/logo.jpg"
   }
 ]
