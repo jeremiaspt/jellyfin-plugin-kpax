@@ -8,6 +8,14 @@
     "category": "Channels",
     "versions": [
       {
+        "version": "1.2.0.15",
+        "changelog": "Legacy para Jellyfin 10.10.7. Na LG, a emissão é identificada como fonte remota para o leitor HLS nativo. A playlist principal continua no Jellyfin e a televisão pede os segmentos diretamente à VPS, sem proxy de vídeo no Raspberry Pi. Validação na LG pendente.",
+        "targetAbi": "10.10.7.0",
+        "sourceUrl": "https://raw.githubusercontent.com/jeremiaspt/jellyfin-plugin-kpax/0fe855bf24c221c0f3af32f03413ee15bd280e4c/packages/KPAX_1.2.0.15.zip",
+        "checksum": "c72dcf5b9785120bd488259725d9c057",
+        "timestamp": "2026-12-29T04:57:16Z"
+      },
+      {
         "version": "1.2.0.14",
         "changelog": "Legacy para Jellyfin 10.10.7. Em televisores LG identificados pelo User-Agent, o plugin serve a playlist principal HLS localmente e aponta para a primeira variante autorizada da emissão FREE ou PRO. Sem transcodificação adicional. Registo HLS route=lg. Validação na televisão pendente.",
         "targetAbi": "10.10.7.0",
@@ -72,6 +80,6 @@
         "timestamp": "2026-12-29T00:27:15Z"
       }
     ],
-    "imageUrl": "https://raw.githubusercontent.com/jeremiaspt/jellyfin-plugin-kpax/43f4c85d05472aaf076746e05860244691397794/logo.jpg"
+    "imageUrl": "https://raw.githubusercontent.com/jeremiaspt/jellyfin-plugin-kpax/0fe855bf24c221c0f3af32f03413ee15bd280e4c/logo.jpg"
   }
 ]
