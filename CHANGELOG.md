@@ -2,6 +2,10 @@
 
 As versões disponíveis para instalação constam dos catálogos [estável](manifest.json) e [beta](manifest-beta.json). Uma entrada aqui pode corresponder a uma versão em preparação.
 
+## 1.2.0.9
+
+Jellyfin Android com VLC • O leitor externo recebe um bilhete temporário associado à sessão, ao canal e ao endereço de rede observado pelo servidor. O bilhete permite uma abertura em 30 segundos. A consulta HEAD não consome o bilhete. As permissões do canal voltam a ser verificadas ao abrir o vídeo. Mantêm-se os percursos do Integrated Player e do Web Player. Validação no VLC para Android pendente.
+
 ## 1.2.0.8
 
 Jellyfin Android 2.7.3 • A lista HLS do leitor integrado inclui o identificador do canal nos endereços de vídeo. Para o leitor externo, o plugin permite ao Jellyfin escolher a fonte do canal e indica que está disponível por streaming direto. O Web Player mantém o percurso anterior. Os novos registos de diagnóstico indicam o canal e a etapa de reprodução sem expor credenciais. A reprodução em dispositivos Android aguarda confirmação.

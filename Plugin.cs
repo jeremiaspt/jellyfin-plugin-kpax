@@ -54,6 +54,7 @@ public sealed class Register : IPluginServiceRegistrator
         services.AddSingleton<NativeCards>();
         services.Configure<MvcOptions>(options => options.Filters.Add<NativeImages>());
         services.AddSingleton<PlaybackNotices>();
+        services.AddSingleton(new ExternalTickets(TimeProvider.System));
         services.AddHostedService<ChannelPosters>();
         services.AddSingleton<TracearrSettings>();
         services.AddSingleton<LiveDetails>();
@@ -441,7 +442,7 @@ internal static class MediaOrigin
     }
 }
 
-public sealed class Playback(ILibraryManager library, Gateway gateway, PlaybackNotices notices, LiveDetails details, ILogger<Playback> logger) : IAsyncActionFilter
+public sealed class Playback(ILibraryManager library, Gateway gateway, PlaybackNotices notices, LiveDetails details, ExternalTickets tickets, ILogger<Playback> logger) : IAsyncActionFilter
 {
     private static string NormalizeOrigin(string input)
     {
@@ -489,7 +490,7 @@ public sealed class Playback(ILibraryManager library, Gateway gateway, PlaybackN
     {
         if (data == null || data.ErrorCode != null || string.IsNullOrEmpty(data.PlaySessionId)
             || data.MediaSources.Count != 1) return false;
-        // The Android bridge constructs its own authenticated Videos/stream URL.
+        // The Android bridge copies the source ID into its Videos/stream URL.
         // Advertise that stream, never the channel's internal placeholder as direct play.
         var source = data.MediaSources[0];
         if (string.IsNullOrWhiteSpace(source.Id)) source.Id = id.ToString("N");
@@ -521,8 +522,24 @@ public sealed class Playback(ILibraryManager library, Gateway gateway, PlaybackN
         { await next(); return; }
         http.Response.Headers.CacheControl = "no-store";
         var user = http.User.GetUserId();
-        if (user == Guid.Empty) { context.Result = new UnauthorizedResult(); return; }
         var channel = item.ExternalId.Substring(8);
+        var sourceKey = http.Request.Query["mediaSourceId"].ToString();
+        ExternalTickets.Grant grant = null;
+        if (direct && sourceKey.StartsWith(ExternalTickets.Prefix, StringComparison.Ordinal))
+        {
+            grant = tickets.Redeem(sourceKey, http.Request.Query["playSessionId"].ToString(),
+                id, channel, http.Connection.RemoteIpAddress, user, http.Request.Method);
+            if (grant == null)
+            {
+                logger.LogInformation("KPAX {Channel} external request rejected", channel);
+                context.Result = new UnauthorizedResult();
+                return;
+            }
+            // Only the KPAX gateway call below uses the delegated identity.
+            user = grant.User;
+            http.Response.Headers["Referrer-Policy"] = "no-referrer";
+        }
+        if (user == Guid.Empty) { context.Result = new UnauthorizedResult(); return; }
         if (external)
         {
             // A channel has just one source. The SDK can send the item UUID instead
@@ -530,8 +547,19 @@ public sealed class Playback(ILibraryManager library, Gateway gateway, PlaybackN
             ((PlaybackInfoDto)body).MediaSourceId = null;
             context.ActionArguments["mediaSourceId"] = null;
             var response = await next();
-            bool ready = response.Result is ObjectResult { Value: PlaybackInfoResponse data }
-                && PrepareExternal(data, id);
+            bool ready = false;
+            if (response.Exception == null && response.Result is ObjectResult
+                { Value: PlaybackInfoResponse data, StatusCode: null or 200 } && PrepareExternal(data, id))
+            {
+                var key = tickets.Issue(user, http.User.GetDeviceId(), id, channel,
+                    data.PlaySessionId, http.Connection.RemoteIpAddress);
+                if (key == null) response.Result = new StatusCodeResult(503);
+                else
+                {
+                    data.MediaSources[0].Id = key;
+                    ready = true;
+                }
+            }
             logger.LogInformation("KPAX {Channel} Android external source ready={Ready}", channel, ready);
             return;
         }
@@ -549,7 +577,7 @@ public sealed class Playback(ILibraryManager library, Gateway gateway, PlaybackN
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(http.RequestAborted);
         limit.CancelAfter(TimeSpan.FromSeconds(6));
         var result = await gateway.Send(user, channel, limit.Token,
-            request.Query["deviceId"].ToString(), origin: origin);
+            grant?.Device ?? request.Query["deviceId"].ToString(), origin: origin);
         if (result.Status == 200 && result.Data.ValueKind == JsonValueKind.Object
             && result.Data.TryGetProperty("location", out var location) && location.ValueKind == JsonValueKind.String
             && Uri.TryCreate(location.GetString(), UriKind.Absolute, out var url) && url.Scheme == "https"
@@ -561,10 +589,10 @@ public sealed class Playback(ILibraryManager library, Gateway gateway, PlaybackN
             if (result.Data.TryGetProperty("streamFormat",out var format)) details.Read(channel,format);
             if (result.Data.TryGetProperty("playback", out var reference) &&
                 reference.ValueKind == JsonValueKind.String && reference.GetString() is { Length: 32 } ticket)
-                notices.Start(user, http.User.GetDeviceId(), id, channel, ticket);
+                notices.Start(user, grant?.Device ?? http.User.GetDeviceId(), id, channel, ticket);
             context.Result = Playlist(request.Headers.UserAgent.ToString(), url, format, direct, id);
             logger.LogInformation("KPAX {Channel} HLS route={Route}", channel,
-                direct ? "static" : context.Result is RedirectResult ? "redirect" : "android");
+                grant != null ? "external" : direct ? "static" : context.Result is RedirectResult ? "redirect" : "android");
         }
         else
         {
