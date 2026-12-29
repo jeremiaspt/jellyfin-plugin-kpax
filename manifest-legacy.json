@@ -8,6 +8,14 @@
     "category": "Channels",
     "versions": [
       {
+        "version": "1.2.0.12",
+        "changelog": "Legacy experimental para Jellyfin 10.10.7. Na grelha da aplicação oficial Jellyfin para Android TV, FREE e PRO são apresentados como canais de TV para tentar iniciar a reprodução com OK. A consulta individual mantém o vídeo original. A alteração depende do comportamento da versão da app e aguarda validação numa televisão.",
+        "targetAbi": "10.10.7.0",
+        "sourceUrl": "https://raw.githubusercontent.com/jeremiaspt/jellyfin-plugin-kpax/c04bb7b9e517de3946d6e8cf64da9bcb0531966f/packages/KPAX_1.2.0.12.zip",
+        "checksum": "759b1695e78641409825512f166480cd",
+        "timestamp": "2026-12-29T04:19:35Z"
+      },
+      {
         "version": "1.2.0.11",
         "changelog": "Legacy para Jellyfin 10.10.7. Na interface Web usada pelo Jellyfin Android em telemóveis e tablets, tocar na imagem ou no nome do FREE ou PRO pede a reprodução ao Jellyfin mesmo nos cartões sem botão Play separado. Mantém o leitor selecionado na aplicação. A alteração não abrange clientes com interface nativa própria.",
         "targetAbi": "10.10.7.0",
@@ -48,6 +56,6 @@
         "timestamp": "2026-12-29T00:27:15Z"
       }
     ],
-    "imageUrl": "https://raw.githubusercontent.com/jeremiaspt/jellyfin-plugin-kpax/a77850e1dd2c6d96a8a35bf51185e3656ecceed3/logo.jpg"
+    "imageUrl": "https://raw.githubusercontent.com/jeremiaspt/jellyfin-plugin-kpax/c04bb7b9e517de3946d6e8cf64da9bcb0531966f/logo.jpg"
   }
 ]

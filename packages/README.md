@@ -18,3 +18,5 @@ Cada ligação de código identifica a revisão com os ficheiros usados na compi
 - [1.2.0.10 (legacy)](KPAX_1.2.0.10.zip) · [Código](https://github.com/jeremiaspt/jellyfin-plugin-kpax/tree/19d0bfe374984bbabec6ecdcc3cc16008cca93d7) · SHA-256 `132ec12460b2a9e11d6f58b20a3eb9533e11ff61baee2647ba7e08a4efeeee5f`
 
 - [1.2.0.11 (legacy)](KPAX_1.2.0.11.zip) · [Código](https://github.com/jeremiaspt/jellyfin-plugin-kpax/tree/a77850e1dd2c6d96a8a35bf51185e3656ecceed3) · SHA-256 `f1718f795e35936b8c80e86847b8662874fe1266d130a23df2ce8280aca0a1a8`
+
+- [1.2.0.12 (legacy)](KPAX_1.2.0.12.zip) · [Código](https://github.com/jeremiaspt/jellyfin-plugin-kpax/tree/c04bb7b9e517de3946d6e8cf64da9bcb0531966f) · SHA-256 `fd6aca2601d39a7d8aefb05521c78f52b82badc7a30f3802fe4a02b675095b9b`
