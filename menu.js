@@ -255,6 +255,27 @@ new MutationObserver(mount).observe(document.documentElement,{childList:true,sub
    s.art.removeAttribute('data-live');s.art.querySelector('img')?.remove();
   }finally{clearTimeout(timeout);s.busy=false}
  }
+ function cardKey(t){
+   const title=(t.querySelector('.cardText-primary,.cardText:not(.secondary),.cardDefaultText')?.textContent||t.dataset.name||t.title||'').trim();
+   return ({'KPAX.TV':'library','KPAX.TV FREE':'free','KPAX.TV PRO':'pro'})[title];
+ }
+ // Legacy Web: forward only ordinary channel navigation to Jellyfin's own
+ // play button. Keep selection, menus, favorites and modified clicks intact.
+ document.addEventListener('click',e=>{
+  if(e.defaultPrevented||e.button!==0||e.altKey||e.shiftKey||e.ctrlKey||e.metaKey)return;
+  const target=e.target;
+  const t=target.closest?.('.card[data-id]');
+  if(!t||!['free','pro'].includes(cardKey(t))||!/^(Video|ChannelVideoItem)$/i.test(t.dataset.type||''))return;
+  if(t.closest('.withMultiSelect,.itemSelectionPanel,.selectionMode')||
+     target.closest('button,input,select,textarea,label,.cardOverlayButton,[role="checkbox"],[contenteditable="true"]'))return;
+  const action=target.closest('[data-action]')?.dataset.action;
+  if(action&&!['link','details'].includes(action))return;
+  const play=t.querySelector('button[data-action="play"]:enabled,button.cardOverlayFab-primary[data-action="resume"]:enabled');
+  if(!play||play.getAttribute('aria-disabled')==='true')return;
+  e.preventDefault();
+  e.stopImmediatePropagation();
+  play.click();
+ },true);
  function scan(){
   scheduled=false;
   const cinema=/netflin|jellyflix/i.test(document.title+' '+document.body.className)||
@@ -263,8 +284,7 @@ new MutationObserver(mount).observe(document.documentElement,{childList:true,sub
   document.documentElement.classList.toggle('kpaxCinema',cinema);
   for(const [t,s] of states)if(!t.isConnected||!s.art.isConnected)reset(t);
   for(const t of document.querySelectorAll('.card[data-id]')){
-   const title=(t.querySelector('.cardText-primary,.cardText:not(.secondary),.cardDefaultText')?.textContent||t.dataset.name||t.title||'').trim();
-   const key=({'KPAX.TV':'library','KPAX.TV FREE':'free','KPAX.TV PRO':'pro'})[title];
+   const key=cardKey(t);
    const box=t.querySelector('.cardImageContainer');
    const identity=t.dataset.id+'|'+window.ApiClient?.getCurrentUserId?.();
    const prev=states.get(t);
