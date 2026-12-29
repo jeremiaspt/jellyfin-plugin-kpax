@@ -1,4 +1,4 @@
-# AlteraÃ§Ãµes
+# Alterações
 
 ## 1.2.0.14
 
