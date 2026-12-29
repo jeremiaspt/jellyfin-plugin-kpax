@@ -8,6 +8,14 @@
     "category": "Channels",
     "versions": [
       {
+        "version": "1.2.0.10",
+        "changelog": "Legacy para Jellyfin 10.10.7. No Jellyfin Web, clicar na imagem ou no nome de KPAX.TV FREE ou PRO aciona o botão de reprodução do próprio cartão, quando disponível. Assim evita-se abrir a ficha que podia apresentar um erro de fonte multimédia. A biblioteca e os outros controlos mantêm o comportamento habitual.",
+        "targetAbi": "10.10.7.0",
+        "sourceUrl": "https://raw.githubusercontent.com/jeremiaspt/jellyfin-plugin-kpax/19d0bfe374984bbabec6ecdcc3cc16008cca93d7/packages/KPAX_1.2.0.10.zip",
+        "checksum": "720d2ad5e3e178ed9c48989a6aeaedcb",
+        "timestamp": "2026-12-29T03:57:43Z"
+      },
+      {
         "version": "1.2.0.9",
         "changelog": "Legacy para Jellyfin 10.10.7 e .NET 8. O leitor integrado do Jellyfin Android recebe endereços HLS com o identificador do canal. O VLC recebe um bilhete de utilização única, válido durante 30 segundos, associado ao canal, à sessão e ao endereço de rede observado pelo servidor. O Web Player mantém o tratamento HLS da versão Legacy. A validação no Raspberry Pi está pendente.",
         "targetAbi": "10.10.7.0",
@@ -32,6 +40,6 @@
         "timestamp": "2026-12-29T00:27:15Z"
       }
     ],
-    "imageUrl": "https://raw.githubusercontent.com/jeremiaspt/jellyfin-plugin-kpax/8170de022ac764b5998864247bd49d73225f08b4/logo.jpg"
+    "imageUrl": "https://raw.githubusercontent.com/jeremiaspt/jellyfin-plugin-kpax/19d0bfe374984bbabec6ecdcc3cc16008cca93d7/logo.jpg"
   }
 ]
