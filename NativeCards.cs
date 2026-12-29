@@ -102,8 +102,9 @@ public sealed class NativeCards(Gateway gateway, Visibility visibility, Artwork 
             using var paint = new SKPaint { Color = SKColors.Red, IsAntialias = true };
             canvas.DrawRoundRect(24,24,196,50,6,6,paint);
             paint.Color = SKColors.White;
-            using var font = new SKFont(SKTypeface.Default,30);
-            canvas.DrawText("EM DIRETO",122,60,SKTextAlign.Center,font,paint);
+            paint.TextSize = 30;
+            paint.TextAlign = SKTextAlign.Center;
+            canvas.DrawText("EM DIRETO",122,60,paint);
         }
         if (card.TvPanel) return TvBackdrop(frame);
         using var jpeg = frame.Encode(SKEncodedImageFormat.Jpeg,88);

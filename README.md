@@ -4,41 +4,24 @@
 
 O plugin acrescenta os canais FREE e PRO ao Jellyfin. Cada servidor precisa de autorização e cada utilizador associa a sua própria conta Discord. Os canais disponíveis dependem dos cargos dessa conta.
 
-Testado com Jellyfin Server 12.4.0 e Jellyfin Web. A configuração requer uma conta de administração. Faz uma cópia da configuração antes de atualizar. As opções e os nomes dos botões podem variar com a versão instalada.
+## Legacy experimental · Jellyfin 10.10.7
 
-## Escolher o catálogo
-
-Adiciona **apenas um** dos dois repositórios. Ambos identificam o mesmo plugin.
-
-**KPAX.TV** · [Catálogo estável](manifest.json) para utilização regular. Se o catálogo estiver vazio, ainda não há uma versão estável disponível.
-
-```text
-https://raw.githubusercontent.com/jeremiaspt/jellyfin-plugin-kpax/main/manifest.json
-```
-
-**KPAX.TV Beta** · [Catálogo de testes](manifest-beta.json) para experimentar alterações antes do lançamento.
-
-```text
-https://raw.githubusercontent.com/jeremiaspt/jellyfin-plugin-kpax/main/manifest-beta.json
-```
+Versão 1.2.0.5 para testes com .NET 8. Compilada com as bibliotecas do Jellyfin 10.10.7 para Linux ARMv7. A reprodução no Raspberry Pi ainda precisa de validação. Para servidores recentes consulta o [ramo principal](https://github.com/jeremiaspt/jellyfin-plugin-kpax/tree/main).
 
 ## Instalar
 
-1. No painel de administração do Jellyfin, abre **Plugins → Repositórios** e adiciona o repositório escolhido.
-2. Cola o endereço do catálogo acima e guarda.
-3. Abre **Plugins → Catálogo**, procura **KPAX.TV**, instala a versão compatível e reinicia o Jellyfin.
-4. Abre **Plugins → KPAX.TV → Definições**. Se já aparece **Servidor autorizado**, passa diretamente às contas.
+1. Confirma a versão 10.10.7 e guarda uma cópia da configuração.
+2. Em **Plugins → Repositórios**, desativa outros catálogos KPAX.TV, incluindo forks. Mantém o plugin instalado.
+3. Adiciona **KPAX.TV Legacy** com este endereço.
 
-## Passar da beta para a versão estável
+```text
+https://raw.githubusercontent.com/jeremiaspt/jellyfin-plugin-kpax/legacy/manifest-legacy.json
+```
 
-1. Confirma que o catálogo estável contém uma versão compatível e mais recente do que a instalada. Enquanto estiver vazio, mantém a beta.
-2. Guarda uma cópia da configuração. Em **Plugins → Repositórios**, substitui o endereço beta pelo estável. Mantém o plugin instalado.
-3. Usa **Plugins → Catálogo** do Jellyfin para instalar a atualização. O atualizador interno da 0.16 consulta apenas a beta.
-4. Reinicia o Jellyfin sem reproduções ativas. Confirma a versão, o estado **Servidor autorizado** e a reprodução com uma conta associada. Se usas Tracearr, verifica também essa opção.
+4. Em **Plugins → Catálogo**, procura **KPAX.TV** e instala a versão **1.2.0.5**. Reinicia o Jellyfin sem reproduções ativas.
+5. Confirma que o plugin está ativo e executa a tarefa agendada de atualização de canais. Se o servidor já estiver autorizado, testa primeiro no navegador e depois na televisão.
 
-Se precisares de voltar atrás, usa a cópia da configuração e o pacote da versão anterior. Mudar apenas o endereço do catálogo não reverte a instalação.
-
-O catálogo é público. Os dados de ativação são enviados em privado pelo responsável da KPAX.TV. São duas coisas diferentes. A instalação num servidor doméstico não exige expor o Jellyfin à Internet.
+O atualizador interno do plugin está desativado. Usa este catálogo apenas com o Jellyfin 10.10.7. O Jellyfin interpreta a versão indicada como requisito mínimo.
 
 ## Autorizar o servidor
 
@@ -90,15 +73,11 @@ Para retirar o acesso de um servidor, combina a revogação com o responsável a
 
 ## Compilação para programadores
 
-Usa o SDK .NET 10 e as bibliotecas do Jellyfin Server 12.4.0.
+Usa o SDK .NET 8 e a pasta das bibliotecas do Jellyfin Server 10.10.7 que contém Jellyfin.Api.dll.
 
 ```sh
-dotnet build KPAX.csproj -c Release -p:JellyfinDir=/usr/lib/jellyfin/bin -p:DebugType=None -p:DebugSymbols=false
+dotnet build KPAX.csproj -c Release -p:JellyfinDir=/caminho/para/bibliotecas -p:DebugType=None
 ```
-
-O pacote de instalação contém apenas `KPAX.dll`. Para verificar os dois catálogos e os pacotes locais, executa `python3 test-catalog.py`.
-
-[Preparar e publicar uma versão](RELEASING.md) · [Comunicar um problema de segurança](SECURITY.md)
 
 ## Licenciamento
 

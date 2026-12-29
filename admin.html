@@ -262,7 +262,7 @@
    el('Versions').textContent='Instalada · '+a.installed+'   |   Disponível · '+(version||'indisponível');
    el('UpdateTitle').textContent='Atualizações'+(a.channel?' · '+a.channel:'');
    status.textContent=a.restart?'Reinicia o Jellyfin para ativar a atualização. Versão em execução · '+a.running:
-    !version?'Não foi possível consultar o catálogo.':a.canInstall?'Nova versão disponível.':'Não há uma versão mais recente no catálogo.';
+    a.channel==='Teste 10.10.7'?'Jellyfin 10.10.7 - teste com atualiza\u00e7\u00e3o manual.':!version?'Não foi possível consultar o catálogo.':a.canInstall?'Nova versão disponível.':'Não há uma versão mais recente no catálogo.';
    el('Install').hidden=!a.canInstall;
    el('Install').textContent='Instalar '+version;
    el('History').replaceChildren();

@@ -1,7 +1,4 @@
-using MediaBrowser.Common.Plugins;
-using MediaBrowser.Common.Updates;
 using MediaBrowser.Controller.Library;
-using MediaBrowser.Model.Updates;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Text.Json;
@@ -10,65 +7,20 @@ namespace KPAX;
 
 [ApiController, Authorize(Policy = "RequiresElevation"), Route("Kpax/admin")]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-public sealed class ManagementController(IInstallationManager installer, IPluginManager plugins,
+public sealed class ManagementController(
     IUserManager users, Gateway gateway, Visibility visibility) : ControllerBase
 {
-    private const bool Stable = true;
-    private const string Root = "https://raw.githubusercontent.com/jeremiaspt/jellyfin-plugin-kpax/";
-    private static readonly Guid PluginId = new("aa270bb1-207a-402b-8340-b93738d72d69");
+    // Standalone test build. Never offer packages targeting Jellyfin 12.
     private static readonly Version Running = typeof(Plugin).Assembly.GetName().Version!;
-    private static readonly SemaphoreSlim InstallLock = new(1,1);
-    private static volatile Version pending;
-
-    private Version Installed() => plugins.Plugins.Where(p => p.Id == PluginId && p.RestartRequired)
-        .Select(p => p.Version).Append(Running).Append(pending ?? Running).Max();
-
-    private async Task<InstallationInfo[]> Catalog()
-    {
-        using var limit = CancellationTokenSource.CreateLinkedTokenSource(HttpContext.RequestAborted);
-        limit.CancelAfter(TimeSpan.FromSeconds(20));
-        var packages = await installer.GetPackages(Stable ? "KPAX.TV" : "KPAX.TV Beta",
-            Root + (Stable ? "main/manifest.json" : "main/manifest-beta.json"), true, limit.Token);
-        return installer.GetCompatibleVersions(packages, "KPAX.TV", PluginId)
-            .Where(x => x.PackageInfo.Id == PluginId && x.SourceUrl.StartsWith(Root,StringComparison.Ordinal)
-                && System.Text.RegularExpressions.Regex.IsMatch(x.SourceUrl[Root.Length..],
-                    @"\A[a-f0-9]{40}/packages/KPAX_[0-9.]+\.zip\z")
-                && x.SourceUrl.EndsWith("/KPAX_"+x.Version+".zip",StringComparison.Ordinal)
-                && !string.IsNullOrEmpty(x.Checksum))
-            .OrderByDescending(x => x.Version).ToArray();
-    }
 
     [HttpGet("updates")]
-    public async Task<IActionResult> Updates()
-    {
-        var installed = Installed();
-        InstallationInfo[] entries;
-        try { entries = await Catalog(); }
-        catch (Exception) { entries = []; }
-        return Ok(new { channel=Stable ? "Estável" : "Beta", running=Running.ToString(), installed=installed.ToString(), restart=installed>Running,
-            available=entries.FirstOrDefault()?.Version.ToString(),
-            history=entries.Select(x => new { version=x.Version.ToString(), notes=x.Changelog }),
-            canInstall=installed==Running && entries.Length>0 && entries[0].Version>Running });
-    }
+    public IActionResult Updates() => Ok(new {
+        channel="Teste 10.10.7", running=Running.ToString(), installed=Running.ToString(),
+        restart=false, available=(string)null, history=Array.Empty<object>(), canInstall=false
+    });
 
-    [HttpPost("install/{version}"), Consumes("application/json")]
-    public async Task<IActionResult> Install(string version, [FromBody] Confirmation input)
-    {
-        if (!input.Confirm || !Version.TryParse(version,out var target) || target<=Running) return BadRequest();
-        if (!await InstallLock.WaitAsync(0)) return Conflict();
-        try
-        {
-            if (Installed()>Running) return Conflict();
-            var latest=(await Catalog()).FirstOrDefault();
-            if (latest==null) return StatusCode(503);
-            if (latest.Version!=target) return Conflict();
-            await installer.InstallPackage(latest);
-            pending=target;
-            return Ok(new { restart=true });
-        }
-        catch (Exception) { return StatusCode(502); }
-        finally { InstallLock.Release(); }
-    }
+    [HttpPost("install/{version}")]
+    public IActionResult Install(string version) => Conflict();
 
     public record Confirmation(bool Confirm);
 
@@ -78,7 +30,7 @@ public sealed class ManagementController(IInstallationManager installer, IPlugin
         if (page<0 || page>100000 || search.Length>100) return BadRequest();
         if (!gateway.Configured) return Conflict();
         const int size=8;
-        var local=users.GetUsers().Where(u=>u.Username.Contains(search,StringComparison.OrdinalIgnoreCase))
+        var local=users.Users.Where(u=>u.Username.Contains(search,StringComparison.OrdinalIgnoreCase))
             .OrderBy(u=>u.Username).ThenBy(u=>u.Id).Skip(page*size).Take(size+1).ToArray();
         var rows=await Task.WhenAll(local.Take(size).Select(async u=>{
             var r=await gateway.Send(u.Id,"account",HttpContext.RequestAborted);

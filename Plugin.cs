@@ -380,14 +380,14 @@ public sealed class Channels(Visibility visibility, Artwork art) : IChannel, IHa
 {
     public string Name => "KPAX.TV";
     public string Description => "Canais em direto com associação ao Discord.";
-    public string DataVersion => "3";
+    public string DataVersion => "4";
     public string HomePageUrl => string.Empty;
     public ChannelParentalRating ParentalRating => ChannelParentalRating.UsPG13;
     private Access Rights(string userId) => Guid.TryParse(userId, out var uid) && uid != Guid.Empty
         ? visibility.Get(uid, CancellationToken.None).ConfigureAwait(false).GetAwaiter().GetResult() : default;
     public bool IsEnabledFor(string userId) => string.IsNullOrEmpty(userId) || Rights(userId).Any;
     // Jellyfin reconciles channel items globally. Keep its inventory stable across users.
-    public string GetCacheKey(string userId) => "kpax-inventory-v3";
+    public string GetCacheKey(string userId) => "kpax-inventory-v4";
     public InternalChannelFeatures GetChannelFeatures() => new()
     {
         MediaTypes = [ChannelMediaType.Video], ContentTypes = [ChannelMediaContentType.Clip]
@@ -411,6 +411,7 @@ public sealed class Channels(Visibility visibility, Artwork art) : IChannel, IHa
                     Type = ChannelItemType.Media, MediaType = ChannelMediaType.Video,
                     ContentType = ChannelMediaContentType.Clip, IsLiveStream = true,
                     MediaSources = [new MediaSourceInfo {
+                        Id = "kpax-tv-" + channel,
                         Path = "https://kpax.invalid/" + channel + ".m3u8", Protocol = MediaProtocol.Http,
                         Container = "m3u8", IsInfiniteStream = true, SupportsDirectPlay = false,
                         SupportsDirectStream = false, SupportsTranscoding = true
@@ -441,6 +442,24 @@ internal static class MediaOrigin
 
 public sealed class Playback(ILibraryManager library, Gateway gateway, PlaybackNotices notices, LiveDetails details) : IAsyncActionFilter
 {
+    // Keep the Jellyfin token on a relative, same-server URL. Only the authenticated
+    // master request can obtain a separate stream grant from the gateway.
+    internal static MediaSourceInfo LegacyHls(MediaSourceInfo source,Guid id,string session,string device,string token)
+    {
+        var sourceId = string.IsNullOrWhiteSpace(source.Id) ? id.ToString("N") : source.Id;
+        var query = Microsoft.AspNetCore.Http.QueryString.Create(new Dictionary<string,string> {
+            ["mediaSourceId"]=sourceId, ["playSessionId"]=session ?? "",
+            ["deviceId"]=device ?? "", ["api_key"]=token
+        });
+        return new MediaSourceInfo {
+            Id=sourceId, Name=source.Name, Path=source.Path, Protocol=source.Protocol,
+            Container="m3u8", IsInfiniteStream=true, MediaStreams=source.MediaStreams,
+            SupportsDirectPlay=false, SupportsDirectStream=false, SupportsTranscoding=true,
+            TranscodingContainer="ts", TranscodingSubProtocol=Jellyfin.Data.Enums.MediaStreamProtocol.hls,
+            TranscodingUrl=$"/Videos/{id:N}/master.m3u8{query}"
+        };
+    }
+
     private static string NormalizeOrigin(string input)
     {
         if (!Uri.TryCreate(input, UriKind.Absolute, out var u) || u.UserInfo.Length != 0 ||
@@ -454,7 +473,8 @@ public sealed class Playback(ILibraryManager library, Gateway gateway, PlaybackN
     {
         var http = context.HttpContext;
         var path = http.Request.Path.Value ?? "";
-        if (!path.EndsWith("/master.m3u8", StringComparison.OrdinalIgnoreCase)
+        var info = path.TrimEnd('/').EndsWith("/PlaybackInfo", StringComparison.OrdinalIgnoreCase);
+        if ((!info && !path.EndsWith("/master.m3u8", StringComparison.OrdinalIgnoreCase))
             || !context.ActionArguments.TryGetValue("itemId", out var value) || value is not Guid id)
         { await next(); return; }
         var item = library.GetItemById(id);
@@ -465,6 +485,24 @@ public sealed class Playback(ILibraryManager library, Gateway gateway, PlaybackN
         http.Response.Headers.CacheControl = "no-store";
         var user = http.User.GetUserId();
         if (user == Guid.Empty) { context.Result = new UnauthorizedResult(); return; }
+        if (info)
+        {
+            var response = await next();
+            if (response.Result is ObjectResult { Value: PlaybackInfoResponse { ErrorCode: null } data }
+                && data.MediaSources.Count == 1 && data.MediaSources[0].SupportsTranscoding
+                && http.User.GetToken() is { Length: > 0 } token)
+            {
+                data.MediaSources = [LegacyHls(data.MediaSources[0],id,data.PlaySessionId,http.User.GetDeviceId(),token)];
+            }
+            return;
+        }
+        // Probing the playlist must not displace a running session.
+        if (http.Request.Method == "HEAD")
+        {
+            http.Response.ContentType = "application/vnd.apple.mpegurl";
+            context.Result = new OkResult();
+            return;
+        }
         var channel = item.ExternalId.Substring(8);
         // Forward the browser origin only, never the path, query, credentials or Jellyfin token.
         var request = http.Request;

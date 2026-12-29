@@ -1,6 +1,8 @@
 # Alterações
 
-As versões disponíveis para instalação constam dos catálogos [estável](manifest.json) e [beta](manifest-beta.json). Uma entrada aqui pode corresponder a uma versão em preparação.
+## 1.2.0.5
+
+Legacy experimental para Jellyfin 10.10.7 e .NET 8. Identificadores de fonte para FREE e PRO e ajustes à reprodução HLS. A validação no Raspberry Pi está pendente.
 
 ## 1.2.0.4
 
