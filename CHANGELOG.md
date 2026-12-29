@@ -1,5 +1,9 @@
 # Alterações
 
+## 1.2.0.9
+
+Legacy para Jellyfin 10.10.7 e .NET 8. O leitor integrado do Jellyfin Android recebe endereços HLS com o identificador do canal. O VLC recebe um bilhete de utilização única, válido durante 30 segundos, associado ao canal, à sessão e ao endereço de rede observado pelo servidor. O Web Player mantém o tratamento HLS da versão Legacy. A validação no Raspberry Pi está pendente.
+
 ## 1.2.0.6
 
 Legacy experimental para testes no Jellyfin Android. O leitor integrado recebe uma lista HLS sem redirecionamento. Os pedidos de vídeo estático do leitor externo passam pelo mesmo controlo de acesso dos canais FREE e PRO. Validação nos dispositivos pendente.

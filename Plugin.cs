@@ -1,3 +1,5 @@
+using Jellyfin.Api.Models.MediaInfoDtos;
+using Microsoft.Extensions.Logging;
 using System.Net.Security;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
@@ -52,6 +54,7 @@ public sealed class Register : IPluginServiceRegistrator
         services.AddSingleton<NativeCards>();
         services.Configure<MvcOptions>(options => options.Filters.Add<NativeImages>());
         services.AddSingleton<PlaybackNotices>();
+        services.AddSingleton(new ExternalTickets(TimeProvider.System));
         services.AddHostedService<ChannelPosters>();
         services.AddSingleton<TracearrSettings>();
         services.AddSingleton<LiveDetails>();
@@ -440,7 +443,7 @@ internal static class MediaOrigin
     }
 }
 
-public sealed class Playback(ILibraryManager library, Gateway gateway, PlaybackNotices notices, LiveDetails details) : IAsyncActionFilter
+public sealed class Playback(ILibraryManager library, Gateway gateway, PlaybackNotices notices, LiveDetails details, ExternalTickets tickets, ILogger<Playback> logger) : IAsyncActionFilter
 {
     // Keep the Jellyfin token on a relative, same-server URL. Only the authenticated
     // master request can obtain a separate stream grant from the gateway.
@@ -471,7 +474,7 @@ public sealed class Playback(ILibraryManager library, Gateway gateway, PlaybackN
 
     // Media3 rejects HTTP -> HTTPS redirects. Serve a master locally so the player
     // opens Owncast's first rendition directly, with its own IP and no Jellyfin headers.
-    internal static IActionResult Playlist(string agent, Uri approved, JsonElement format, bool direct)
+    internal static IActionResult Playlist(string agent, Uri approved, JsonElement format, bool direct, Guid itemId)
     {
         if (!direct && !agent.StartsWith("Jellyfin for Android/", StringComparison.OrdinalIgnoreCase))
             return new RedirectResult(approved.AbsoluteUri);
@@ -479,7 +482,9 @@ public sealed class Playback(ILibraryManager library, Gateway gateway, PlaybackN
         int bandwidth = format.ValueKind == JsonValueKind.Object &&
             format.TryGetProperty("bitrate", out var rate) && rate.ValueKind == JsonValueKind.Number &&
             rate.TryGetInt32(out var value) && value > 0 ? value : 8000000;
-        var variant = new Uri(approved, "0/stream.m3u8");
+        // Android 2.7.3 derives its cache key from a UUID path component,
+        // including on relative segment requests. Keep the signed ticket intact.
+        var variant = new Uri(approved, direct ? "0/stream.m3u8" : $"{itemId:N}/0/stream.m3u8");
         return new ContentResult
         {
             ContentType = "application/vnd.apple.mpegurl",
@@ -497,14 +502,36 @@ public sealed class Playback(ILibraryManager library, Gateway gateway, PlaybackN
             && parts[^1].Equals("stream", StringComparison.OrdinalIgnoreCase);
     }
 
+    internal static bool IsExternal(PlaybackInfoDto dto) =>
+        dto?.DeviceProfile?.Name == "Jellyfin for Android External Player";
+
+    internal static bool PrepareExternal(PlaybackInfoResponse data, Guid id)
+    {
+        if (data == null || data.ErrorCode != null || string.IsNullOrEmpty(data.PlaySessionId)
+            || data.MediaSources.Count != 1) return false;
+        // The Android bridge copies the source ID into its Videos/stream URL.
+        // Advertise that stream, never the channel's internal placeholder as direct play.
+        var source = data.MediaSources[0];
+        if (string.IsNullOrWhiteSpace(source.Id)) source.Id = id.ToString("N");
+        source.Container = "m3u8";
+        source.IsInfiniteStream = true;
+        source.SupportsDirectPlay = false;
+        source.SupportsDirectStream = true;
+        source.SupportsTranscoding = false;
+        source.TranscodingUrl = null;
+        return true;
+    }
+
     public async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
     {
         var http = context.HttpContext;
         var path = http.Request.Path.Value ?? "";
-        var info = path.TrimEnd('/').EndsWith("/PlaybackInfo", StringComparison.OrdinalIgnoreCase);
         if (!context.ActionArguments.TryGetValue("itemId", out var value) || value is not Guid id)
         { await next(); return; }
         var direct = IsStaticVideo(path, http.Request.Method, http.Request.Query["static"].ToString(), id);
+        context.ActionArguments.TryGetValue("playbackInfoDto", out var body);
+        var info = path.TrimEnd('/').EndsWith("/PlaybackInfo", StringComparison.OrdinalIgnoreCase);
+        var external = info && IsExternal(body as PlaybackInfoDto);
         if (!info && !direct && !path.EndsWith("/master.m3u8", StringComparison.OrdinalIgnoreCase))
         { await next(); return; }
         var item = library.GetItemById(id);
@@ -514,7 +541,47 @@ public sealed class Playback(ILibraryManager library, Gateway gateway, PlaybackN
         { await next(); return; }
         http.Response.Headers.CacheControl = "no-store";
         var user = http.User.GetUserId();
+        var channel = item.ExternalId.Substring(8);
+        var sourceKey = http.Request.Query["mediaSourceId"].ToString();
+        ExternalTickets.Grant grant = null;
+        if (direct && sourceKey.StartsWith(ExternalTickets.Prefix, StringComparison.Ordinal))
+        {
+            grant = tickets.Redeem(sourceKey, http.Request.Query["playSessionId"].ToString(),
+                id, channel, http.Connection.RemoteIpAddress, user, http.Request.Method);
+            if (grant == null)
+            {
+                logger.LogInformation("KPAX {Channel} external request rejected", channel);
+                context.Result = new UnauthorizedResult();
+                return;
+            }
+            // Only the KPAX gateway call below uses the delegated identity.
+            user = grant.User;
+            http.Response.Headers["Referrer-Policy"] = "no-referrer";
+        }
         if (user == Guid.Empty) { context.Result = new UnauthorizedResult(); return; }
+        if (external)
+        {
+            // A channel has just one source. The SDK can send the item UUID instead
+            // of the source ID. Let Jellyfin select the source and enforce access.
+            ((PlaybackInfoDto)body).MediaSourceId = null;
+            context.ActionArguments["mediaSourceId"] = null;
+            var response = await next();
+            bool ready = false;
+            if (response.Exception == null && response.Result is ObjectResult
+                { Value: PlaybackInfoResponse data, StatusCode: null or 200 } && PrepareExternal(data, id))
+            {
+                var key = tickets.Issue(user, http.User.GetDeviceId(), id, channel,
+                    data.PlaySessionId, http.Connection.RemoteIpAddress);
+                if (key == null) response.Result = new StatusCodeResult(503);
+                else
+                {
+                    data.MediaSources[0].Id = key;
+                    ready = true;
+                }
+            }
+            logger.LogInformation("KPAX {Channel} Android external source ready={Ready}", channel, ready);
+            return;
+        }
         if (info)
         {
             var response = await next();
@@ -533,7 +600,6 @@ public sealed class Playback(ILibraryManager library, Gateway gateway, PlaybackN
             context.Result = new OkResult();
             return;
         }
-        var channel = item.ExternalId.Substring(8);
         // Forward the browser origin only, never the path, query, credentials or Jellyfin token.
         var request = http.Request;
         var origin = new[] { request.Headers.Origin.ToString(), request.Headers.Referer.ToString(),
@@ -542,7 +608,7 @@ public sealed class Playback(ILibraryManager library, Gateway gateway, PlaybackN
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(http.RequestAborted);
         limit.CancelAfter(TimeSpan.FromSeconds(6));
         var result = await gateway.Send(user, channel, limit.Token,
-            request.Query["deviceId"].ToString(), origin: origin);
+            grant?.Device ?? request.Query["deviceId"].ToString(), origin: origin);
         if (result.Status == 200 && result.Data.ValueKind == JsonValueKind.Object
             && result.Data.TryGetProperty("location", out var location) && location.ValueKind == JsonValueKind.String
             && Uri.TryCreate(location.GetString(), UriKind.Absolute, out var url) && url.Scheme == "https"
@@ -554,8 +620,10 @@ public sealed class Playback(ILibraryManager library, Gateway gateway, PlaybackN
             if (result.Data.TryGetProperty("streamFormat",out var format)) details.Read(channel,format);
             if (result.Data.TryGetProperty("playback", out var reference) &&
                 reference.ValueKind == JsonValueKind.String && reference.GetString() is { Length: 32 } ticket)
-                notices.Start(user, http.User.GetDeviceId(), id, channel, ticket);
-            context.Result = Playlist(request.Headers.UserAgent.ToString(), url, format, direct);
+                notices.Start(user, grant?.Device ?? http.User.GetDeviceId(), id, channel, ticket);
+            context.Result = Playlist(request.Headers.UserAgent.ToString(), url, format, direct, id);
+            logger.LogInformation("KPAX {Channel} HLS route={Route}", channel,
+                grant != null ? "external" : direct ? "static" : context.Result is RedirectResult ? "redirect" : "android");
         }
         else
         {
