@@ -4,10 +4,10 @@ if(window.kpaxMenu07)return;
 window.kpaxMenu07=true;
 let polling=false,until=0,player=null,generation=0,dismiss=null;
 function leavePlayer(){
- generation++;player=null;until=0;dismiss?.();
+ generation++;player=null;until=0;if(dismiss)dismiss();
 }
 function visiblePlayer(){
- return player?.isConnected && !player.closest('[hidden],.hide,[aria-hidden="true"]') &&
+ return player && player.isConnected && !player.closest('[hidden],.hide,[aria-hidden="true"]') &&
   player.getClientRects().length>0 && getComputedStyle(player).visibility!=='hidden';
 }
 function checkPlayer(){if(player&&!visiblePlayer())leavePlayer()}
@@ -22,7 +22,7 @@ document.addEventListener('ended',e=>{if(e.target===player)leavePlayer()},true);
 async function notice(){
  const api=window.ApiClient;
  const expected=generation;
- if(!visiblePlayer()||polling||Date.now()>until||!api?.accessToken?.())return;
+ if(!visiblePlayer()||polling||Date.now()>until||!(api && api.accessToken && api.accessToken()))return;
  polling=true;
  try{
   const url=new URL(api.getUrl('Kpax/notice'),location.href);
@@ -32,7 +32,7 @@ async function notice(){
   if(!r.ok)return;
   const {message}=await r.json();
   if(!message||api.accessToken()!==token||expected!==generation||!visiblePlayer())return;
-  dismiss?.();
+  if(dismiss)dismiss();
   const box=document.createElement('div');
   box.setAttribute('role','alert');
   box.style.cssText='position:fixed;z-index:2147483647;left:50%;transform:translateX(-50%);top:9%;width:min(86vw,32em);box-sizing:border-box;padding:1.2em;background:#111;color:white;border-left:5px solid #e50914;border-radius:6px;box-shadow:0 6px 26px #0009;font:16px/1.5 system-ui';
@@ -49,7 +49,7 @@ async function notice(){
   dismiss=close;
   const timer=setTimeout(close,35000);
   box.onclick=close;
- }catch{}finally{polling=false}
+ }catch(err){}finally{polling=false}
 }
 document.addEventListener('playing',e=>{if(e.target.tagName==='VIDEO'){if(player!==e.target){leavePlayer();player=e.target}until=Date.now()+30000;notice()}},true);
 setInterval(()=>{
@@ -58,7 +58,7 @@ setInterval(()=>{
  notice();
 },5000);
 function mount(){
- const profile=document.querySelector('#myPreferencesMenuPage .lnkUserProfile');const section=profile?.parentElement;
+ const profile=document.querySelector('#myPreferencesMenuPage .lnkUserProfile');const section=profile && profile.parentElement;
  if(!section||section.querySelector('.kpaxAccount'))return;
  const b=document.createElement('a');
  b.className=profile.className;
@@ -91,7 +91,7 @@ function openAccount(){
  document.body.append(dlg);
  const el=k=>dlg.querySelector('[data-'+k+']'), api=window.ApiClient;
  dlg.showModal();
- const token=api?.accessToken?.();
+ const token=(api && api.accessToken && api.accessToken());
  let end=0,poll=0,version=0;
  function close(){dlg.close()}
  el('close').onclick=close;
@@ -156,7 +156,7 @@ new MutationObserver(mount).observe(document.documentElement,{childList:true,sub
 })();
 // Jellyfin Web cards only. Never alter global sorting or the selected skin.
 (()=>{
- const assetBase=new URL('.',document.currentScript?.src||new URL('../Kpax/menu.js',location.href));
+ const assetBase=new URL('.',(document.currentScript && document.currentScript.src)||new URL('../Kpax/menu.js',location.href));
  const style=document.createElement('style');
  style.textContent=`
  .kpaxLibrary{order:-1!important}
@@ -164,10 +164,14 @@ new MutationObserver(mount).observe(document.documentElement,{childList:true,sub
  .kpaxWide .cardImageContainer{aspect-ratio:16/9!important;width:100%!important;height:auto!important}
  .kpaxWide:not(.kpaxLibrary){width:clamp(16rem,26vw,28rem)!important;max-width:100%!important}
  .kpaxWide .cardImageContainer{background:#121822!important;overflow:hidden}
- .kpaxArt{position:absolute;inset:0;pointer-events:none;display:flex;align-items:center;justify-content:center;flex-direction:column;background:radial-gradient(ellipse at 75% 10%,#24516a,transparent 65%),#0b111c;color:white;font:800 1.32em/1.1 system-ui;isolation:isolate}
+ .kpaxArt{position:absolute;top:0;right:0;bottom:0;left:0;inset:0;pointer-events:none;display:flex;align-items:center;justify-content:center;flex-direction:column;background:radial-gradient(ellipse at 75% 10%,#24516a,transparent 65%),#0b111c;color:white;font:800 1.32em/1.1 system-ui;isolation:isolate}
  .kpaxArt[data-key=pro]{background:radial-gradient(ellipse at 75% 10%,#684b26,transparent 65%),#17120e}
+ @supports not (aspect-ratio:16/9){
+  button.kpaxWide .cardPadder{padding-bottom:56.25%!important}
+  button.kpaxWide .cardImageContainer{height:100%!important}
+ }
  .kpaxArt small{font-size:.52em;letter-spacing:.24em;margin-top:.7em}
- .kpaxArt img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain!important;background:#000!important}
+ .kpaxArt img{position:absolute;top:0;left:0;inset:0;width:100%;height:100%;object-fit:contain!important;background:#000!important}
  .kpaxArt[data-live] img{object-fit:cover!important}
  .kpaxWide:not(.kpaxLibrary) :is(.playedIndicator,.playedIndicatorContainer,.playstatebutton,.playstateButton,.itemProgressBar,.cardProgressBar,[data-action="markplayed"],[data-action="markunplayed"]){display:none!important}
  .kpaxArt[data-live]::after{content:'EM DIRETO';position:absolute;left:5%;top:9%;font:700 11px system-ui;background:#c71524;color:white;padding:4px 7px;border-radius:3px}
@@ -194,13 +198,14 @@ new MutationObserver(mount).observe(document.documentElement,{childList:true,sub
  document.head.append(style);
  const states=new Map();
  let scheduled=false;
+ function removeImage(art){const img=art.querySelector('img');if(img)img.remove()}
  function reset(tile){
   const state=states.get(tile);
-  if(state){state.ctrl?.abort();if(state.blob)URL.revokeObjectURL(state.blob);state.art.remove()}
+  if(state){if(state.ctrl)state.ctrl.abort();if(state.blob)URL.revokeObjectURL(state.blob);state.art.remove()}
   states.delete(tile);tile.classList.remove('kpaxLibrary','kpaxWide');
  }
  function prepare(key,origin){
-  if(document.hidden||navigator.connection?.saveData||!['free','pro'].includes(key))return;
+  if(document.hidden||(navigator.connection && navigator.connection.saveData)||!['free','pro'].includes(key))return;
   if(!origin||!/^https:\/\/[a-z0-9.-]+$/.test(origin))return;
   const href=origin;
   if(document.head.querySelector('link[rel="preconnect"][href="'+href+'"]'))return;
@@ -210,10 +215,10 @@ new MutationObserver(mount).observe(document.documentElement,{childList:true,sub
   setTimeout(()=>link.remove(),30000);
  }
  async function artwork(t,s){
-  if(!window.ApiClient?.accessToken?.())return;
+  if(!(window.ApiClient && ApiClient.accessToken && ApiClient.accessToken()))return;
   const url=new URL(ApiClient.getUrl('Kpax/library-art'),location.href);
   if(url.origin!==location.origin)return;
-  s.ctrl?.abort();
+  if(s.ctrl)s.ctrl.abort();
   const ctrl=s.ctrl=new AbortController(),timeout=setTimeout(()=>ctrl.abort(),8000);
   try{
    const r=await fetch(url,{headers:{Authorization:'MediaBrowser Token="'+ApiClient.accessToken()+'"'},signal:ctrl.signal,redirect:'error',cache:'no-store'});
@@ -222,16 +227,16 @@ new MutationObserver(mount).observe(document.documentElement,{childList:true,sub
    if(states.get(t)!==s||ctrl.signal.aborted)return;
    if(s.blob)URL.revokeObjectURL(s.blob);
    s.blob=data?URL.createObjectURL(data):null;
-   s.art.toggleAttribute('data-custom',!!data);
+   if(data)s.art.setAttribute('data-custom','');else s.art.removeAttribute('data-custom');
    if(data)s.art.style.setProperty('--kpax-image','url("'+s.blob+'")');
    else s.art.style.removeProperty('--kpax-image');
-  }catch{}finally{clearTimeout(timeout)}
+  }catch(err){}finally{clearTimeout(timeout)}
  }
  window.addEventListener('kpax-art-changed',()=>{for(const [t,s] of states)if(s.key==='library')artwork(t,s)});
  async function refresh(t,s){
   if(s.key==='library'||s.busy||document.hidden)return;
   const api=window.ApiClient;
-  if(!api?.accessToken?.())return;
+  if(!(api && api.accessToken && api.accessToken()))return;
   s.busy=true;
   const ctrl=s.ctrl=new AbortController(),timeout=setTimeout(()=>ctrl.abort(),8500);
   try{
@@ -245,18 +250,19 @@ new MutationObserver(mount).observe(document.documentElement,{childList:true,sub
    const img=new Image();img.alt='KPAX.TV '+s.key.toUpperCase();
    if(s.blob)URL.revokeObjectURL(s.blob);
    s.blob=img.src=URL.createObjectURL(data);
-   await img.decode();
+   if(img.decode)await img.decode();
    if(states.get(t)!==s)return;
-   s.art.querySelector('img')?.remove();s.art.append(img);
+   removeImage(s.art);s.art.append(img);
    const live=r.headers.get('X-KPAX-Live')==='1';
-   s.art.toggleAttribute('data-live',live);
+   if(live)s.art.setAttribute('data-live','');else s.art.removeAttribute('data-live');
    if(live)prepare(s.key,r.headers.get('X-KPAX-Media-Origin'));
-  }catch{
-   s.art.removeAttribute('data-live');s.art.querySelector('img')?.remove();
+  }catch(err){
+   s.art.removeAttribute('data-live');removeImage(s.art);
   }finally{clearTimeout(timeout);s.busy=false}
  }
  function cardKey(t){
-   const title=(t.querySelector('.cardText-primary,.cardText:not(.secondary),.cardDefaultText')?.textContent||t.dataset.name||t.title||'').trim();
+   const text=t.querySelector('.cardText-primary,.cardText:not(.secondary),.cardDefaultText');
+   const title=(t.getAttribute('aria-label')||(text && text.textContent)||t.dataset.name||t.title||'').trim();
    return ({'KPAX.TV':'library','KPAX.TV FREE':'free','KPAX.TV PRO':'pro'})[title];
  }
  // Legacy Web: forward only ordinary channel navigation to Jellyfin's own
@@ -264,18 +270,21 @@ new MutationObserver(mount).observe(document.documentElement,{childList:true,sub
  document.addEventListener('click',e=>{
   if(e.defaultPrevented||e.button!==0||e.altKey||e.shiftKey||e.ctrlKey||e.metaKey)return;
   const target=e.target;
-  const t=target.closest?.('.card[data-id]');
+  const t=target.closest && target.closest('.card[data-id]');
   if(!t||!['free','pro'].includes(cardKey(t))||!/^(Video|ChannelVideoItem)$/i.test(t.dataset.type||''))return;
-  if(t.closest('.withMultiSelect,.itemSelectionPanel,.selectionMode')||
-     target.closest('button,input,select,textarea,label,.cardOverlayButton,[role="checkbox"],[contenteditable="true"]'))return;
-  const action=target.closest('[data-action]')?.dataset.action;
+  // Jellyfin Web TV renders the card itself as a focusable button.
+  const button=target.closest('button');
+  if((button && button!==t)||t.closest('.withMultiSelect,.itemSelectionPanel,.selectionMode')||
+     target.closest('input,select,textarea,label,.cardOverlayButton,[role="checkbox"],[contenteditable="true"]'))return;
+  const control=target.closest('[data-action]');
+  const action=control && control.dataset.action;
   if(action&&!['link','details'].includes(action))return;
   const play=t.querySelector('button[data-action="play"],button.cardOverlayFab-primary[data-action="resume"]');
   if(!play){
    // Mobile cards may omit the overlay button. Jellyfin's itemsContainer
    // reads data-action while this same click bubbles, preserving the chosen player.
    const link=target.closest('.itemAction');
-   if(!link||!t.contains(link)||!t.closest('.itemsContainer')||
+   if(!link||!t.contains(link)||(!t.closest('.itemsContainer') && !t.matches('button.itemAction'))||
       !['link','details'].includes(link.dataset.action)||link.getAttribute('aria-disabled')==='true')return;
    const previous=link.dataset.action;
    link.dataset.action='play';
@@ -298,7 +307,7 @@ new MutationObserver(mount).observe(document.documentElement,{childList:true,sub
   for(const t of document.querySelectorAll('.card[data-id]')){
    const key=cardKey(t);
    const box=t.querySelector('.cardImageContainer');
-   const identity=t.dataset.id+'|'+window.ApiClient?.getCurrentUserId?.();
+   const identity=t.dataset.id+'|'+(window.ApiClient && ApiClient.getCurrentUserId && ApiClient.getCurrentUserId());
    const prev=states.get(t);
    if(prev&&prev.key===key&&prev.identity===identity)continue;
    if(prev)reset(t);

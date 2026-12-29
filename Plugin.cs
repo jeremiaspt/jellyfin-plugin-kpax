@@ -683,7 +683,7 @@ public sealed class WebMenu : IStartupFilter
                 !response.Headers.ContainsKey("Content-Encoding"))
             {
                 var html = Encoding.UTF8.GetString(data);
-                const string script = "<script defer src=\"../Kpax/menu.js?v=1.2.0.11\"></script>";
+                const string script = "<script defer src=\"../Kpax/menu.js?v=1.2.0.13\"></script>";
                 data = Encoding.UTF8.GetBytes(html.Replace("</head>", script + "</head>", StringComparison.OrdinalIgnoreCase));
                 response.Headers.Remove("ETag");
                 response.Headers.CacheControl = "no-store";

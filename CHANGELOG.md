@@ -1,5 +1,9 @@
 # Alterações
 
+## 1.2.0.13
+
+Legacy para Jellyfin 10.10.7. No modo TV do Jellyfin Web, os cartões FREE e PRO apresentados como botões passam a pedir reprodução ao carregar em OK. A identificação dos canais também reconhece o nome acessível do cartão. Ajustes de compatibilidade das pré-visualizações com motores Web mais antigos. Validação numa LG real pendente.
+
 ## 1.2.0.12
 
 Legacy experimental para Jellyfin 10.10.7. Na grelha da aplicação oficial Jellyfin para Android TV, FREE e PRO são apresentados como canais de TV para tentar iniciar a reprodução com OK. A consulta individual mantém o vídeo original. A alteração depende do comportamento da versão da app e aguarda validação numa televisão.

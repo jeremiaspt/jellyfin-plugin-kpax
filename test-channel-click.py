@@ -91,5 +91,40 @@ with sync_playwright() as pw:
         tap("free", ".cardText a", "link")
         mobile.close()
         print("Mobile card taps OK", width)
+    # TV layout in Web 10.10.7 uses the entire card as an itemAction button.
+    tv = browser.new_page(viewport={"width":1280, "height":720})
+    tv.set_default_timeout(3000)
+    tv.route("https://tv.invalid/**", lambda route: route.fulfill(
+        content_type="text/html", body='<main class="itemsContainer"></main>'))
+    tv.goto("https://tv.invalid/")
+    tv.evaluate("""() => {
+        const grid=document.querySelector('main');
+        grid.innerHTML=['FREE','PRO','Movie'].map(id=>
+          '<button class="card itemAction" data-id="'+id+'" data-type="Video" data-action="link" aria-label="'+
+          (id==='Movie'?id:'KPAX.TV '+id)+'"><div class="cardImageContainer"></div></button>').join('');
+        window.calls=[];
+        grid.addEventListener('click',e=>{
+            const el=e.target.closest('.itemAction');
+            calls.push([el.dataset.id,el.dataset.action]);
+            e.preventDefault();
+        });
+        window.ApiClient={accessToken:()=>'test',getUrl:x=>'/'+x,getCurrentUserId:()=>'lab'};
+        HTMLImageElement.prototype.decode=undefined;
+        Element.prototype.toggleAttribute=undefined;
+    }""")
+    import base64
+    tv.route("https://tv.invalid/Kpax/preview/*", lambda route: route.fulfill(
+        content_type="image/png", headers={"X-KPAX-Live":"1" if route.request.url.endswith("free") else "0"},
+        body=base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAFgAI/ScL1WQAAAABJRU5ErkJggg==")))
+    tv.add_script_tag(path=str(Path(__file__).with_name("menu.js")))
+    tv.wait_for_selector("[data-id=FREE] .kpaxArt[data-live] img", state="attached")
+    tv.wait_for_selector("[data-id=PRO] .kpaxArt:not([data-live]) img", state="attached")
+    for key in ["FREE", "PRO", "Movie"]:
+        tile=tv.locator(f"[data-id={key}]")
+        tile.focus()
+        tv.keyboard.press("Enter")
+        assert tv.evaluate("calls.splice(0)") == [[key,"link" if key=="Movie" else "play"]]
+    tv.close()
+    print("TV OK, live preview and offline image OK")
     browser.close()
     print("Legacy Web channel clicks OK")
