@@ -1,5 +1,9 @@
 # Alterações
 
+## 1.2.0.12
+
+Legacy experimental para Jellyfin 10.10.7. Na grelha da aplicação oficial Jellyfin para Android TV, FREE e PRO são apresentados como canais de TV para tentar iniciar a reprodução com OK. A consulta individual mantém o vídeo original. A alteração depende do comportamento da versão da app e aguarda validação numa televisão.
+
 ## 1.2.0.11
 
 Legacy para Jellyfin 10.10.7. Na interface Web usada pelo Jellyfin Android em telemóveis e tablets, tocar na imagem ou no nome do FREE ou PRO pede a reprodução ao Jellyfin mesmo nos cartões sem botão Play separado. Mantém o leitor selecionado na aplicação. A alteração não abrange clientes com interface nativa própria.

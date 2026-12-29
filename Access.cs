@@ -75,6 +75,19 @@ public sealed class Visibility(Gateway gateway)
 // Permissions are applied before sending a list to the client, even on a channel cache hit.
 public sealed class VisibleItems(Visibility visibility, ILibraryManager library, NativeCards cards) : IAsyncResultFilter
 {
+    // Android TV's ItemLauncher fetches the original item by ID on OK for
+    // LiveTvChannel rows. Never change that second request or a playback queue.
+    internal static bool IsTvGrid(string client, string path, bool single, bool byIds) =>
+        !single && !byIds && path.EndsWith("/Items", StringComparison.OrdinalIgnoreCase) &&
+        (client.Equals("Jellyfin for Android TV", StringComparison.OrdinalIgnoreCase) ||
+         client.Equals("Jellyfin for Android TV (debug)", StringComparison.OrdinalIgnoreCase));
+
+    internal static void ApplyTvCard(BaseItemDto dto, string tier, Access access)
+    {
+        if (access.Allows(tier) && dto.Type == Jellyfin.Data.Enums.BaseItemKind.Video && dto.IsFolder != true)
+            dto.Type = Jellyfin.Data.Enums.BaseItemKind.TvChannel;
+    }
+
     public async Task OnResultExecutionAsync(ResultExecutingContext c, ResultExecutionDelegate next)
     {
         if(c.Result is not ObjectResult result || c.HttpContext.User.Identity?.IsAuthenticated != true)
@@ -116,6 +129,8 @@ public sealed class VisibleItems(Visibility visibility, ILibraryManager library,
         if (string.IsNullOrEmpty(client))
             client = System.Text.RegularExpressions.Regex.Match(c.HttpContext.Request.Headers.Authorization.ToString(),
                 @"Client=""([^""]+)""",System.Text.RegularExpressions.RegexOptions.IgnoreCase).Groups[1].Value;
+        var tvGrid = IsTvGrid(client, path, single != null,
+            !string.IsNullOrEmpty(c.HttpContext.Request.Query["Ids"].ToString()));
         var moon = client.StartsWith("Moonfin",StringComparison.OrdinalIgnoreCase);
         var samsungMoon = moon && client.Contains("Tizen",StringComparison.OrdinalIgnoreCase);
         var native = client.Contains("Android",StringComparison.OrdinalIgnoreCase) ||
@@ -132,7 +147,10 @@ public sealed class VisibleItems(Visibility visibility, ILibraryManager library,
                     row.item.IsFolder = true;
                 }
                 if (access.Allows(row.key))
+                {
                     cards.Apply(row.item,row.key,c.HttpContext.User.GetUserId(),moon && single != null,samsungMoon);
+                    if (tvGrid) ApplyTvCard(row.item, row.key, access);
+                }
             }
         }
         if(single != null)

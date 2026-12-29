@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App"/>
+    <ProjectReference Include="../../KPAX.csproj"/>
+    <Reference Include="$(JellyfinDir)/MediaBrowser.Model.dll"/>
+    <Reference Include="$(JellyfinDir)/Jellyfin.Data.dll"/>
+  </ItemGroup>
+</Project>
