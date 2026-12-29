@@ -2,6 +2,10 @@
 
 As versões disponíveis para instalação constam dos catálogos [estável](manifest.json) e [beta](manifest-beta.json). Uma entrada aqui pode corresponder a uma versão em preparação.
 
+## 1.2.0.8
+
+Jellyfin Android 2.7.3 • A lista HLS do leitor integrado inclui o identificador do canal nos endereços de vídeo. Para o leitor externo, o plugin permite ao Jellyfin escolher a fonte do canal e indica que está disponível por streaming direto. O Web Player mantém o percurso anterior. Os novos registos de diagnóstico indicam o canal e a etapa de reprodução sem expor credenciais. A reprodução em dispositivos Android aguarda confirmação.
+
 ## 1.2.0.7
 
 Atualização do canal estável para Jellyfin 12.4. O leitor integrado do Jellyfin Android recebe a lista HLS sem redirecionamento. Os pedidos de vídeo estático do leitor externo passam pelo controlo de acesso dos canais FREE e PRO. A reprodução nos dois leitores ainda aguarda confirmação em dispositivos Android.

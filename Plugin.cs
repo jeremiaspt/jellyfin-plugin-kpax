@@ -1,3 +1,5 @@
+using Jellyfin.Api.Models.MediaInfoDtos;
+using Microsoft.Extensions.Logging;
 using System.Net.Security;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
@@ -439,7 +441,7 @@ internal static class MediaOrigin
     }
 }
 
-public sealed class Playback(ILibraryManager library, Gateway gateway, PlaybackNotices notices, LiveDetails details) : IAsyncActionFilter
+public sealed class Playback(ILibraryManager library, Gateway gateway, PlaybackNotices notices, LiveDetails details, ILogger<Playback> logger) : IAsyncActionFilter
 {
     private static string NormalizeOrigin(string input)
     {
@@ -452,7 +454,7 @@ public sealed class Playback(ILibraryManager library, Gateway gateway, PlaybackN
 
     // Media3 rejects HTTP -> HTTPS redirects. Serve a master locally so the player
     // opens Owncast's first rendition directly, with its own IP and no Jellyfin headers.
-    internal static IActionResult Playlist(string agent, Uri approved, JsonElement format, bool direct)
+    internal static IActionResult Playlist(string agent, Uri approved, JsonElement format, bool direct, Guid itemId)
     {
         if (!direct && !agent.StartsWith("Jellyfin for Android/", StringComparison.OrdinalIgnoreCase))
             return new RedirectResult(approved.AbsoluteUri);
@@ -460,7 +462,9 @@ public sealed class Playback(ILibraryManager library, Gateway gateway, PlaybackN
         int bandwidth = format.ValueKind == JsonValueKind.Object &&
             format.TryGetProperty("bitrate", out var rate) && rate.ValueKind == JsonValueKind.Number &&
             rate.TryGetInt32(out var value) && value > 0 ? value : 8000000;
-        var variant = new Uri(approved, "0/stream.m3u8");
+        // Android 2.7.3 derives its cache key from a UUID path component,
+        // including on relative segment requests. Keep the signed ticket intact.
+        var variant = new Uri(approved, direct ? "0/stream.m3u8" : $"{itemId:N}/0/stream.m3u8");
         return new ContentResult
         {
             ContentType = "application/vnd.apple.mpegurl",
@@ -478,6 +482,26 @@ public sealed class Playback(ILibraryManager library, Gateway gateway, PlaybackN
             && parts[^1].Equals("stream", StringComparison.OrdinalIgnoreCase);
     }
 
+    internal static bool IsExternal(PlaybackInfoDto dto) =>
+        dto?.DeviceProfile?.Name == "Jellyfin for Android External Player";
+
+    internal static bool PrepareExternal(PlaybackInfoResponse data, Guid id)
+    {
+        if (data == null || data.ErrorCode != null || string.IsNullOrEmpty(data.PlaySessionId)
+            || data.MediaSources.Count != 1) return false;
+        // The Android bridge constructs its own authenticated Videos/stream URL.
+        // Advertise that stream, never the channel's internal placeholder as direct play.
+        var source = data.MediaSources[0];
+        if (string.IsNullOrWhiteSpace(source.Id)) source.Id = id.ToString("N");
+        source.Container = "m3u8";
+        source.IsInfiniteStream = true;
+        source.SupportsDirectPlay = false;
+        source.SupportsDirectStream = true;
+        source.SupportsTranscoding = false;
+        source.TranscodingUrl = null;
+        return true;
+    }
+
     public async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
     {
         var http = context.HttpContext;
@@ -485,7 +509,10 @@ public sealed class Playback(ILibraryManager library, Gateway gateway, PlaybackN
         if (!context.ActionArguments.TryGetValue("itemId", out var value) || value is not Guid id)
         { await next(); return; }
         var direct = IsStaticVideo(path, http.Request.Method, http.Request.Query["static"].ToString(), id);
-        if (!direct && !path.EndsWith("/master.m3u8", StringComparison.OrdinalIgnoreCase))
+        context.ActionArguments.TryGetValue("playbackInfoDto", out var body);
+        var external = path.TrimEnd('/').EndsWith("/PlaybackInfo", StringComparison.OrdinalIgnoreCase)
+            && IsExternal(body as PlaybackInfoDto);
+        if (!external && !direct && !path.EndsWith("/master.m3u8", StringComparison.OrdinalIgnoreCase))
         { await next(); return; }
         var item = library.GetItemById(id);
         if (item == null || item.ChannelId == Guid.Empty ||
@@ -496,6 +523,18 @@ public sealed class Playback(ILibraryManager library, Gateway gateway, PlaybackN
         var user = http.User.GetUserId();
         if (user == Guid.Empty) { context.Result = new UnauthorizedResult(); return; }
         var channel = item.ExternalId.Substring(8);
+        if (external)
+        {
+            // A channel has just one source. The SDK can send the item UUID instead
+            // of the source ID. Let Jellyfin select the source and enforce access.
+            ((PlaybackInfoDto)body).MediaSourceId = null;
+            context.ActionArguments["mediaSourceId"] = null;
+            var response = await next();
+            bool ready = response.Result is ObjectResult { Value: PlaybackInfoResponse data }
+                && PrepareExternal(data, id);
+            logger.LogInformation("KPAX {Channel} Android external source ready={Ready}", channel, ready);
+            return;
+        }
         if (http.Request.Method == "HEAD")
         {
             http.Response.ContentType = "application/vnd.apple.mpegurl";
@@ -523,7 +562,9 @@ public sealed class Playback(ILibraryManager library, Gateway gateway, PlaybackN
             if (result.Data.TryGetProperty("playback", out var reference) &&
                 reference.ValueKind == JsonValueKind.String && reference.GetString() is { Length: 32 } ticket)
                 notices.Start(user, http.User.GetDeviceId(), id, channel, ticket);
-            context.Result = Playlist(request.Headers.UserAgent.ToString(), url, format, direct);
+            context.Result = Playlist(request.Headers.UserAgent.ToString(), url, format, direct, id);
+            logger.LogInformation("KPAX {Channel} HLS route={Route}", channel,
+                direct ? "static" : context.Result is RedirectResult ? "redirect" : "android");
         }
         else
         {
