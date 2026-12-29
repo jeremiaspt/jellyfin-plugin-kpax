@@ -6,7 +6,7 @@ O plugin acrescenta os canais FREE e PRO ao Jellyfin. Cada servidor precisa de a
 
 ## Legacy experimental · Jellyfin 10.10.7
 
-Versão 1.2.0.14 para testes com .NET 8. Compilada com as bibliotecas do Jellyfin 10.10.7 para Linux ARMv7. A reprodução no Raspberry Pi ainda precisa de validação. Para servidores recentes consulta o [ramo principal](https://github.com/jeremiaspt/jellyfin-plugin-kpax/tree/main).
+Versão 1.2.0.15 para testes com .NET 8. Compilada com as bibliotecas do Jellyfin 10.10.7 para Linux ARMv7. A reprodução no Raspberry Pi ainda precisa de validação. Para servidores recentes consulta o [ramo principal](https://github.com/jeremiaspt/jellyfin-plugin-kpax/tree/main).
 
 ## Instalar
 
@@ -18,7 +18,7 @@ Versão 1.2.0.14 para testes com .NET 8. Compilada com as bibliotecas do Jellyfi
 https://raw.githubusercontent.com/jeremiaspt/jellyfin-plugin-kpax/legacy/manifest-legacy.json
 ```
 
-4. Em **Plugins → Catálogo**, procura **KPAX.TV** e instala a versão **1.2.0.14**. Reinicia o Jellyfin sem reproduções ativas.
+4. Em **Plugins → Catálogo**, procura **KPAX.TV** e instala a versão **1.2.0.15**. Reinicia o Jellyfin sem reproduções ativas.
 5. Confirma que o plugin está ativo e executa a tarefa agendada de atualização de canais. Se o servidor já estiver autorizado, testa primeiro no navegador e depois na televisão.
 
 O atualizador interno do plugin está desativado. Usa este catálogo apenas com o Jellyfin 10.10.7. O Jellyfin interpreta a versão indicada como requisito mínimo.

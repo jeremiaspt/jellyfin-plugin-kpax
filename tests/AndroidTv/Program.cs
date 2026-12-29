@@ -44,3 +44,15 @@ foreach (var ua in new[]{"Mozilla/5.0", "Tizen", "Android TV", ""})
 Check(Master("Jellyfin for Android/2.7.3").Contains($"/ticket/{channelId:N}/0/stream.m3u8"));
 Check(Master("VLC",true).Contains("/ticket/0/stream.m3u8"));
 Console.WriteLine("OK: LG, browser, Android and VLC playlists");
+
+var legacy = typeof(Playback).GetMethod("LegacyHls", Flags);
+foreach (var agent in new[]{"Mozilla/5.0 (Web0S; Linux/SmartTV)", "Tizen", "Jellyfin for Android/2.7.3", "Chrome", ""})
+{
+    var source = (MediaSourceInfo)legacy.Invoke(null, new object[]{
+        new MediaSourceInfo(), channelId, "session", "device", "test-token", agent});
+    Check(source.IsRemote == agent.Contains("Web0S"));
+    Check(!source.SupportsDirectPlay && !source.SupportsDirectStream && source.SupportsTranscoding);
+    Check(source.TranscodingUrl.StartsWith($"/Videos/{channelId:N}/master.m3u8?"));
+    Check(!Master("Web0S").Contains("test-token"));
+}
+Console.WriteLine("OK: remote source only for LG, local master and separate media authorization");

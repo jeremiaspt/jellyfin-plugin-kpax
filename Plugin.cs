@@ -447,7 +447,7 @@ public sealed class Playback(ILibraryManager library, Gateway gateway, PlaybackN
 {
     // Keep the Jellyfin token on a relative, same-server URL. Only the authenticated
     // master request can obtain a separate stream grant from the gateway.
-    internal static MediaSourceInfo LegacyHls(MediaSourceInfo source,Guid id,string session,string device,string token)
+    internal static MediaSourceInfo LegacyHls(MediaSourceInfo source,Guid id,string session,string device,string token,string agent)
     {
         var sourceId = string.IsNullOrWhiteSpace(source.Id) ? id.ToString("N") : source.Id;
         var query = Microsoft.AspNetCore.Http.QueryString.Create(new Dictionary<string,string> {
@@ -456,6 +456,9 @@ public sealed class Playback(ILibraryManager library, Gateway gateway, PlaybackN
         });
         return new MediaSourceInfo {
             Id=sourceId, Name=source.Name, Path=source.Path, Protocol=source.Protocol,
+            // Jellyfin Web 10.10.7 uses native HLS on webOS. Only the master
+            // is local; the TV fetches media directly from the authorized HTTPS origin.
+            IsRemote=IsLgTv(agent),
             Container="m3u8", IsInfiniteStream=true, MediaStreams=source.MediaStreams,
             SupportsDirectPlay=false, SupportsDirectStream=false, SupportsTranscoding=true,
             TranscodingContainer="ts", TranscodingSubProtocol=Jellyfin.Data.Enums.MediaStreamProtocol.hls,
@@ -598,7 +601,7 @@ public sealed class Playback(ILibraryManager library, Gateway gateway, PlaybackN
                 && data.MediaSources.Count == 1 && data.MediaSources[0].SupportsTranscoding
                 && http.User.GetToken() is { Length: > 0 } token)
             {
-                data.MediaSources = [LegacyHls(data.MediaSources[0],id,data.PlaySessionId,http.User.GetDeviceId(),token)];
+                data.MediaSources = [LegacyHls(data.MediaSources[0],id,data.PlaySessionId,http.User.GetDeviceId(),token,http.Request.Headers.UserAgent.ToString())];
             }
             return;
         }
@@ -693,7 +696,7 @@ public sealed class WebMenu : IStartupFilter
                 !response.Headers.ContainsKey("Content-Encoding"))
             {
                 var html = Encoding.UTF8.GetString(data);
-                const string script = "<script defer src=\"../Kpax/menu.js?v=1.2.0.14\"></script>";
+                const string script = "<script defer src=\"../Kpax/menu.js?v=1.2.0.15\"></script>";
                 data = Encoding.UTF8.GetBytes(html.Replace("</head>", script + "</head>", StringComparison.OrdinalIgnoreCase));
                 response.Headers.Remove("ETag");
                 response.Headers.CacheControl = "no-store";
