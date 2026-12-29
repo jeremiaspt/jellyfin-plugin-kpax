@@ -8,6 +8,14 @@
     "category": "Channels",
     "versions": [
       {
+        "version": "1.2.0.8",
+        "changelog": "Jellyfin Android 2.7.3 • A lista HLS do leitor integrado inclui o identificador do canal nos endereços de vídeo. Para o leitor externo, o plugin permite ao Jellyfin escolher a fonte do canal e indica que está disponível por streaming direto. O Web Player mantém o percurso anterior. Os novos registos de diagnóstico indicam o canal e a etapa de reprodução sem expor credenciais. A reprodução em dispositivos Android aguarda confirmação.",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/jeremiaspt/jellyfin-plugin-kpax/527e886c230e92e33cc7d99c53532da491b2b202/packages/KPAX_1.2.0.8.zip",
+        "checksum": "ed2b3a0197d4fa2a0d09c3f41f39fef7",
+        "timestamp": "2026-12-29T01:33:53Z"
+      },
+      {
         "version": "1.2.0.7",
         "changelog": "Atualização do canal estável para Jellyfin 12.4. O leitor integrado do Jellyfin Android recebe a lista HLS sem redirecionamento. Os pedidos de vídeo estático do leitor externo passam pelo controlo de acesso dos canais FREE e PRO. A reprodução nos dois leitores ainda aguarda confirmação em dispositivos Android.",
         "targetAbi": "12.4.0.0",
@@ -40,6 +48,6 @@
         "timestamp": "2026-12-27T23:02:36Z"
       }
     ],
-    "imageUrl": "https://raw.githubusercontent.com/jeremiaspt/jellyfin-plugin-kpax/303833f787eac887995ba5c46d46fd0427e3fc91/logo.jpg"
+    "imageUrl": "https://raw.githubusercontent.com/jeremiaspt/jellyfin-plugin-kpax/527e886c230e92e33cc7d99c53532da491b2b202/logo.jpg"
   }
 ]
