@@ -8,6 +8,14 @@
     "category": "Channels",
     "versions": [
       {
+        "version": "1.2.0.6",
+        "changelog": "Beta para testes no Jellyfin Android. O leitor integrado recebe uma lista HLS sem redirecionamento. Os pedidos de vídeo estático do leitor externo passam pelo mesmo controlo de acesso dos canais FREE e PRO. Validação nos dispositivos pendente.",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/jeremiaspt/jellyfin-plugin-kpax/93b3f56bff6d8526b1cfa85ba4fff3c5d7016a30/packages/KPAX_1.2.0.6.zip",
+        "checksum": "a28d2e9a5ef4c91bcff3f31cfbd68cf3",
+        "timestamp": "2026-12-29T01:09:08Z"
+      },
+      {
         "version": "0.16.0.0",
         "changelog": "Beta • Ativação guiada, retoma de pedidos e gestão de contas no painel. Código-fonte e licença GPLv3 incluídos no repositório desta versão.",
         "targetAbi": "12.4.0.0",
@@ -15,6 +23,7 @@
         "checksum": "9ef6adb25910fbdc6361d2d1debaa461",
         "timestamp": "2026-12-27T22:36:49Z"
       }
-    ]
+    ],
+    "imageUrl": "https://raw.githubusercontent.com/jeremiaspt/jellyfin-plugin-kpax/93b3f56bff6d8526b1cfa85ba4fff3c5d7016a30/logo.jpg"
   }
 ]
